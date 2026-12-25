@@ -285,8 +285,8 @@ export function App() {
         onFinish={handleFinishChristmasSplash}
       />
 
-      {/* Trineo de Santa: cruza la carta a los 10 s, sin bloquear toques */}
-      <SantaFlyby ready={!showChristmasSplash} blocked={activeModal !== 'none'} />
+      {/* Trineo de Santa de cada sede: cruza la carta a los 10 s, sin bloquear toques */}
+      <SantaFlyby venueId={venue.id} ready={!showChristmasSplash} blocked={activeModal !== 'none'} />
 
       {/* Atmósfera nocturna sutil */}
       <div
