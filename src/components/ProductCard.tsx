@@ -22,9 +22,9 @@ export function ProductCard({
         initial={{ opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.22 }}
-        className="group rounded-2xl p-2.5 sm:p-4 flex items-center gap-2 sm:gap-3.5 bg-white/[0.03] border border-white/[0.06] hover:border-white/15 transition-colors"
+        className="group rounded-2xl p-2 sm:p-4 flex items-center gap-1.5 sm:gap-3.5 bg-white/[0.03] border border-white/[0.06] hover:border-white/15 transition-colors"
       >
-        <div className="relative w-12 sm:w-20 h-20 sm:h-28 shrink-0 flex items-center justify-center">
+        <div className="relative w-11 sm:w-20 h-20 sm:h-28 shrink-0 flex items-center justify-center">
           <div
             className="pointer-events-none absolute inset-1 rounded-full blur-xl opacity-35 group-hover:opacity-65 transition-opacity"
             style={{ backgroundColor: venue.theme.glow }}
@@ -52,12 +52,12 @@ export function ProductCard({
             </span>
           )}
 
-          <h3 className="text-[11px] sm:text-sm font-extrabold text-white/95 leading-tight line-clamp-2">
+          <h3 className="text-[13px] sm:text-sm font-extrabold tracking-tight text-white leading-[1.15] line-clamp-3">
             {product.name}
           </h3>
 
           <p
-            className="text-xs sm:text-base font-black tabular-nums whitespace-nowrap mt-0.5"
+            className="text-[13px] sm:text-base font-black tabular-nums whitespace-nowrap mt-0.5"
             style={{ color: venue.theme.secondary }}
           >
             {formatCOP(product.price)}
