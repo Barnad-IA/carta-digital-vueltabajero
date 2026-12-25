@@ -19,12 +19,14 @@ import {
 import {
   CATEGORIES,
   PRODUCTS,
+  type Product,
   type ProductCategory,
 } from './data/products';
 import { EVENTS } from './data/events';
 import { VenueSelectorModal } from './components/VenueSelectorModal';
 import { EventModal } from './components/EventModal';
 import { ProductCard } from './components/ProductCard';
+import { ProductModal } from './components/ProductModal';
 import { ChristmasSplash } from './components/ChristmasSplash';
 
 function isVueltabajeroVenue(v: Venue | null): boolean {
@@ -46,6 +48,7 @@ export function App() {
   );
   const [venueModalOpen, setVenueModalOpen] = useState(false);
   const [eventModalOpen, setEventModalOpen] = useState(false);
+  const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [eventBannerIndex, setEventBannerIndex] = useState(0);
   const [activeCategory, setActiveCategory] = useState<ProductCategory | 'Todas'>('Todas');
   const [searchQuery, setSearchQuery] = useState('');
@@ -358,61 +361,51 @@ export function App() {
                   </span>
                 </div>
 
-                {venue.id === 'vueltabajero-delicias' ? (
-                  <div className="space-y-2.5">
-                    {(() => {
-                      const featuredVerticalIds = new Set([
-                        'aguila-light-x4',
-                        'aguila-original-x4',
-                      ]);
-                      const verticalItems = items.filter((p) =>
-                        featuredVerticalIds.has(p.id)
-                      );
-                      const horizontalItems = items.filter(
-                        (p) => !featuredVerticalIds.has(p.id)
-                      );
+                <div className="space-y-2.5">
+                  {(() => {
+                    const featuredVerticalIds = new Set([
+                      'aguila-light-x4',
+                      'aguila-original-x4',
+                    ]);
+                    const verticalItems = items.filter((p) =>
+                      featuredVerticalIds.has(p.id)
+                    );
+                    const horizontalItems = items.filter(
+                      (p) => !featuredVerticalIds.has(p.id)
+                    );
 
-                      return (
-                        <>
-                          {verticalItems.length > 0 && (
-                            <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
-                              {verticalItems.map((product) => (
-                                <ProductCard
-                                  key={product.id}
-                                  product={product}
-                                  venue={venue}
-                                  layoutMode="vertical"
-                                />
-                              ))}
-                            </div>
-                          )}
-                          {horizontalItems.length > 0 && (
-                            <div className="grid grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-3">
-                              {horizontalItems.map((product) => (
-                                <ProductCard
-                                  key={product.id}
-                                  product={product}
-                                  venue={venue}
-                                  layoutMode="horizontal"
-                                />
-                              ))}
-                            </div>
-                          )}
-                        </>
-                      );
-                    })()}
-                  </div>
-                ) : (
-                  <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
-                    {items.map((product) => (
-                      <ProductCard
-                        key={product.id}
-                        product={product}
-                        venue={venue}
-                      />
-                    ))}
-                  </div>
-                )}
+                    return (
+                      <>
+                        {verticalItems.length > 0 && (
+                          <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
+                            {verticalItems.map((product) => (
+                              <ProductCard
+                                key={product.id}
+                                product={product}
+                                venue={venue}
+                                layoutMode="vertical"
+                                onSelect={setSelectedProduct}
+                              />
+                            ))}
+                          </div>
+                        )}
+                        {horizontalItems.length > 0 && (
+                          <div className="grid grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-3">
+                            {horizontalItems.map((product) => (
+                              <ProductCard
+                                key={product.id}
+                                product={product}
+                                venue={venue}
+                                layoutMode="horizontal"
+                                onSelect={setSelectedProduct}
+                              />
+                            ))}
+                          </div>
+                        )}
+                      </>
+                    );
+                  })()}
+                </div>
               </section>
             ))}
           </div>
@@ -493,6 +486,13 @@ export function App() {
         open={eventModalOpen}
         initialEventId={currentBannerEvent.id}
         onClose={() => setEventModalOpen(false)}
+      />
+
+      <ProductModal
+        product={selectedProduct}
+        venue={venue}
+        onSelectProduct={setSelectedProduct}
+        onClose={() => setSelectedProduct(null)}
       />
     </div>
   );

@@ -6,25 +6,30 @@ interface ProductCardProps {
   product: Product;
   venue: Venue;
   layoutMode?: 'vertical' | 'horizontal';
+  onSelect: (product: Product) => void;
 }
 
 export function ProductCard({
   product,
   venue,
   layoutMode = 'vertical',
+  onSelect,
 }: ProductCardProps) {
   const imageSrc = product.venueImages?.[venue.id] ?? product.image;
 
   if (layoutMode === 'horizontal') {
     return (
-      <motion.article
+      <motion.button
+        type="button"
         layout
         initial={{ opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
+        whileTap={{ scale: 0.98 }}
         transition={{ duration: 0.22 }}
-        className="group rounded-2xl p-2 sm:p-4 flex items-center gap-1.5 sm:gap-3.5 bg-white/[0.03] border border-white/[0.06] hover:border-white/15 transition-colors"
+        onClick={() => onSelect(product)}
+        className="group w-full text-left rounded-2xl p-2.5 sm:p-4 flex items-center gap-2 sm:gap-3.5 bg-white/[0.03] border border-white/[0.06] hover:border-white/18 hover:bg-white/[0.05] transition-colors cursor-pointer"
       >
-        <div className="relative w-11 sm:w-20 h-20 sm:h-28 shrink-0 flex items-center justify-center">
+        <div className="relative w-10 sm:w-20 h-20 sm:h-28 shrink-0 flex items-center justify-center">
           <div
             className="pointer-events-none absolute inset-1 rounded-full blur-xl opacity-35 group-hover:opacity-65 transition-opacity"
             style={{ backgroundColor: venue.theme.glow }}
@@ -52,30 +57,33 @@ export function ProductCard({
             </span>
           )}
 
-          <h3 className="text-[13px] sm:text-sm font-extrabold tracking-tight text-white leading-[1.15] line-clamp-3">
+          <h3 className="text-[14px] sm:text-[15px] font-extrabold tracking-tight text-white leading-[1.15] line-clamp-3">
             {product.name}
           </h3>
 
           <p
-            className="text-[13px] sm:text-base font-black tabular-nums whitespace-nowrap mt-0.5"
+            className="text-[14px] sm:text-base font-black tabular-nums whitespace-nowrap mt-0.5"
             style={{ color: venue.theme.secondary }}
           >
             {formatCOP(product.price)}
           </p>
         </div>
-      </motion.article>
+      </motion.button>
     );
   }
 
   return (
-    <motion.article
+    <motion.button
+      type="button"
       layout
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
+      whileTap={{ scale: 0.98 }}
       transition={{ duration: 0.22 }}
-      className="group rounded-2xl overflow-hidden flex flex-col justify-between bg-white/[0.03] border border-white/[0.06] hover:border-white/15 transition-colors"
+      onClick={() => onSelect(product)}
+      className="group w-full text-left rounded-2xl overflow-hidden flex flex-col justify-between bg-white/[0.03] border border-white/[0.06] hover:border-white/18 hover:bg-white/[0.05] transition-colors cursor-pointer"
     >
-      <div className="relative pt-4 pb-2 px-3 flex items-center justify-center h-36 sm:h-40 overflow-hidden">
+      <div className="relative pt-4 pb-2 px-3 flex items-center justify-center h-36 sm:h-40 overflow-hidden w-full">
         <div
           className="pointer-events-none absolute inset-x-8 bottom-3 h-14 rounded-full blur-2xl opacity-35 group-hover:opacity-65 transition-opacity"
           style={{ backgroundColor: venue.theme.glow }}
@@ -103,8 +111,8 @@ export function ProductCard({
         />
       </div>
 
-      <div className="px-3.5 pb-3.5 pt-1 flex-1 flex flex-col justify-between gap-2">
-        <h3 className="text-[13px] sm:text-sm font-bold text-white/95 leading-snug line-clamp-2">
+      <div className="px-3.5 pb-3.5 pt-1 flex-1 flex flex-col justify-between gap-2 w-full">
+        <h3 className="text-[14px] sm:text-[15px] font-extrabold tracking-tight text-white leading-snug line-clamp-2">
           {product.name}
         </h3>
 
@@ -115,6 +123,6 @@ export function ProductCard({
           {formatCOP(product.price)}
         </p>
       </div>
-    </motion.article>
+    </motion.button>
   );
 }
