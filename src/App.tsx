@@ -31,7 +31,7 @@ import { EventBanner } from './components/EventBanner';
 import { EventModal } from './components/EventModal';
 import { ProductCard } from './components/ProductCard';
 import { ProductModal } from './components/ProductModal';
-import { ChristmasSplash } from './components/ChristmasSplash';
+import { ChristmasSplash, type ChristmasIntroConfig } from './components/ChristmasSplash';
 import {
   CategoryPickerModal,
   LIQUOR_CATEGORIES,
@@ -48,14 +48,38 @@ function normalizeText(value: string): string {
     .trim();
 }
 
-function isVueltabajeroVenue(v: Venue | null): boolean {
-  return v?.id === 'vueltabajero-delicias' || v?.id === 'vueltabajero-getsemani';
+const VUELTABAJERO_INTRO: ChristmasIntroConfig = {
+  videoSrc: '/assets/navidad/navidad-intro.mp4',
+  fallbackSrc: '/assets/navidad/navidad-final.webp',
+  bgColor: '#123a14',
+  alt: 'Vueltabajero, Salsa 100%, con gorrito de Navidad',
+  storageKey: 'vb_navidad_visto',
+};
+
+const PATIECITO_INTRO: ChristmasIntroConfig = {
+  videoSrc: '/assets/navidad/patiecito-navidad-intro.mp4',
+  fallbackSrc: '/assets/navidad/patiecito-navidad-final.webp',
+  bgColor: '#2c0e45',
+  alt: 'El Patiecito Retro, con gorrito de Navidad',
+  storageKey: 'navidad-patiecito',
+};
+
+function getChristmasIntroConfig(v: Venue | null): ChristmasIntroConfig | null {
+  if (!v) return null;
+  if (v.id === 'vueltabajero-delicias' || v.id === 'vueltabajero-getsemani') {
+    return VUELTABAJERO_INTRO;
+  }
+  if (v.id === 'patiecito-retro') {
+    return PATIECITO_INTRO;
+  }
+  return null;
 }
 
 function shouldShowChristmasIntro(v: Venue | null): boolean {
-  if (!isVueltabajeroVenue(v)) return false;
+  const cfg = getChristmasIntroConfig(v);
+  if (!cfg) return false;
   try {
-    return sessionStorage.getItem('vb_navidad_visto') !== '1';
+    return sessionStorage.getItem(cfg.storageKey) !== '1';
   } catch {
     return true;
   }
@@ -172,14 +196,18 @@ export function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, []);
 
+  const currentChristmasConfig = useMemo(() => getChristmasIntroConfig(venue), [venue]);
+
   const handleFinishChristmasSplash = useCallback(() => {
-    try {
-      sessionStorage.setItem('vb_navidad_visto', '1');
-    } catch {
-      // ignore
+    if (currentChristmasConfig) {
+      try {
+        sessionStorage.setItem(currentChristmasConfig.storageKey, '1');
+      } catch {
+        // ignore
+      }
     }
     setShowChristmasSplash(false);
-  }, []);
+  }, [currentChristmasConfig]);
 
   // B1: Búsqueda normalizada (sin tildes ni mayúsculas)
   const normalizedQuery = useMemo(() => normalizeText(searchQuery), [searchQuery]);
@@ -236,9 +264,10 @@ export function App() {
       className="min-h-screen text-white transition-colors duration-500 relative pb-10"
       style={{ backgroundColor: venue.theme.bg }}
     >
-      {/* Intro animado Feliz Navidad 3D (Vueltabajero Las Delicias y Getsemaní) */}
+      {/* Intro animado Feliz Navidad 3D (Vueltabajero y El Patiecito Retro) */}
       <ChristmasSplash
-        visible={showChristmasSplash && isVueltabajeroVenue(venue)}
+        visible={showChristmasSplash && Boolean(currentChristmasConfig)}
+        config={currentChristmasConfig}
         onFinish={handleFinishChristmasSplash}
       />
 

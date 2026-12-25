@@ -1,8 +1,17 @@
 import { useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 
+export interface ChristmasIntroConfig {
+  videoSrc: string;
+  fallbackSrc: string;
+  bgColor: string;
+  alt: string;
+  storageKey: string;
+}
+
 interface ChristmasSplashProps {
   visible: boolean;
+  config: ChristmasIntroConfig | null;
   onFinish: () => void;
 }
 
@@ -15,7 +24,7 @@ const EDGE_MASK_STYLE: React.CSSProperties = {
   maskComposite: 'intersect',
 };
 
-export function ChristmasSplash({ visible, onFinish }: ChristmasSplashProps) {
+export function ChristmasSplash({ visible, config, onFinish }: ChristmasSplashProps) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const onFinishRef = useRef(onFinish);
   onFinishRef.current = onFinish;
@@ -23,7 +32,11 @@ export function ChristmasSplash({ visible, onFinish }: ChristmasSplashProps) {
   const [useFallback, setUseFallback] = useState(false);
 
   useEffect(() => {
-    if (!visible) return;
+    setUseFallback(false);
+  }, [config?.videoSrc]);
+
+  useEffect(() => {
+    if (!visible || !config) return;
 
     const finishOnce = (() => {
       let called = false;
@@ -78,7 +91,7 @@ export function ChristmasSplash({ visible, onFinish }: ChristmasSplashProps) {
     const handlePlaying = () => {
       if (loadTimeout) window.clearTimeout(loadTimeout);
       try {
-        sessionStorage.setItem('vb_navidad_visto', '1');
+        sessionStorage.setItem(config.storageKey, '1');
       } catch {
         // ignore storage errors
       }
@@ -99,7 +112,7 @@ export function ChristmasSplash({ visible, onFinish }: ChristmasSplashProps) {
 
     // Si en 3.8s no arranca (red lenta), mostrar respaldo sin hueco vacío
     loadTimeout = window.setTimeout(triggerFallback, 3800);
-    // Seguro absoluto desde la apertura inicial (B9: nunca se reinicia)
+    // Seguro absoluto desde la apertura inicial
     maxSafetyTimer = window.setTimeout(finishOnce, 7200);
 
     video.play().catch(triggerFallback);
@@ -113,18 +126,19 @@ export function ChristmasSplash({ visible, onFinish }: ChristmasSplashProps) {
       if (fallbackCloseTimer) window.clearTimeout(fallbackCloseTimer);
       if (maxSafetyTimer) window.clearTimeout(maxSafetyTimer);
     };
-  }, [visible]);
+  }, [visible, config]);
 
   return (
     <AnimatePresence>
-      {visible && (
+      {visible && config && (
         <motion.div
+          key={config.storageKey}
           initial={{ opacity: 1 }}
           exit={{ opacity: 0, transition: { duration: 0.55, ease: 'easeOut' } }}
           onClick={onFinish}
           className="fixed inset-0 z-50 flex flex-col items-center justify-center px-5 select-none"
           style={{
-            backgroundColor: '#123a14',
+            backgroundColor: config.bgColor,
             paddingTop: 'env(safe-area-inset-top)',
             paddingBottom: 'env(safe-area-inset-bottom)',
           }}
@@ -138,7 +152,7 @@ export function ChristmasSplash({ visible, onFinish }: ChristmasSplashProps) {
           >
             <video
               ref={videoRef}
-              src="/assets/navidad/navidad-intro.mp4"
+              src={config.videoSrc}
               width={1080}
               height={1080}
               muted
@@ -152,10 +166,10 @@ export function ChristmasSplash({ visible, onFinish }: ChristmasSplashProps) {
               style={EDGE_MASK_STYLE}
             />
             <img
-              src="/assets/navidad/navidad-final.webp"
+              src={config.fallbackSrc}
               width={1080}
               height={1080}
-              alt="Vueltabajero, Salsa 100%, con gorrito de Navidad"
+              alt={config.alt}
               hidden={!useFallback}
               className="absolute inset-0 w-full h-full block"
               style={EDGE_MASK_STYLE}
