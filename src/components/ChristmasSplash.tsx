@@ -5,6 +5,8 @@ export interface ChristmasIntroConfig {
   videoSrc: string;
   fallbackSrc: string;
   bgColor: string;
+  textColor?: string;
+  isLightBg?: boolean;
   alt: string;
   storageKey: string;
 }
@@ -183,8 +185,11 @@ export function ChristmasSplash({ visible, config, onFinish }: ChristmasSplashPr
             className="mt-2 text-center"
           >
             <p
-              className="font-black tracking-tight text-white"
-              style={{ fontSize: 'clamp(1.75rem, 7vw, 2.5rem)' }}
+              className="font-black tracking-tight"
+              style={{
+                fontSize: 'clamp(1.75rem, 7vw, 2.5rem)',
+                color: config.textColor ?? '#FFFFFF',
+              }}
             >
               ¡Feliz Navidad!
             </p>
@@ -196,7 +201,11 @@ export function ChristmasSplash({ visible, config, onFinish }: ChristmasSplashPr
               e.stopPropagation();
               onFinish();
             }}
-            className="absolute bottom-7 px-5 py-2.5 rounded-full text-xs font-bold text-white/90 bg-white/12 hover:bg-white/20 border border-white/20 cursor-pointer min-h-[40px]"
+            className={
+              config.isLightBg
+                ? 'absolute bottom-7 px-5 py-2.5 rounded-full text-xs font-extrabold text-[#1a120c] bg-[#1a120c]/10 hover:bg-[#1a120c]/18 border border-[#1a120c]/20 cursor-pointer min-h-[40px]'
+                : 'absolute bottom-7 px-5 py-2.5 rounded-full text-xs font-bold text-white/90 bg-white/12 hover:bg-white/20 border border-white/20 cursor-pointer min-h-[40px]'
+            }
           >
             Ver carta
           </button>

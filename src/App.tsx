@@ -64,6 +64,16 @@ const PATIECITO_INTRO: ChristmasIntroConfig = {
   storageKey: 'navidad-patiecito',
 };
 
+const HERMANO_INTRO: ChristmasIntroConfig = {
+  videoSrc: '/assets/navidad/hermano-navidad-intro.mp4',
+  fallbackSrc: '/assets/navidad/hermano-navidad-final.webp',
+  bgColor: '#f7e3c6',
+  textColor: '#1a120c',
+  isLightBg: true,
+  alt: 'Mi Hermano y Yo, con gorrito de Navidad',
+  storageKey: 'navidad-hermano',
+};
+
 function getChristmasIntroConfig(v: Venue | null): ChristmasIntroConfig | null {
   if (!v) return null;
   if (v.id === 'vueltabajero-delicias' || v.id === 'vueltabajero-getsemani') {
@@ -71,6 +81,9 @@ function getChristmasIntroConfig(v: Venue | null): ChristmasIntroConfig | null {
   }
   if (v.id === 'patiecito-retro') {
     return PATIECITO_INTRO;
+  }
+  if (v.id === 'mi-hermano-y-yo') {
+    return HERMANO_INTRO;
   }
   return null;
 }
