@@ -32,6 +32,7 @@ import { EventModal } from './components/EventModal';
 import { ProductCard } from './components/ProductCard';
 import { ProductModal } from './components/ProductModal';
 import { ChristmasSplash, type ChristmasIntroConfig } from './components/ChristmasSplash';
+import { SantaFlyby } from './components/SantaFlyby';
 import {
   CategoryPickerModal,
   LIQUOR_CATEGORIES,
@@ -283,6 +284,9 @@ export function App() {
         config={currentChristmasConfig}
         onFinish={handleFinishChristmasSplash}
       />
+
+      {/* Trineo de Santa: cruza la carta a los 10 s, sin bloquear toques */}
+      <SantaFlyby ready={!showChristmasSplash} blocked={activeModal !== 'none'} />
 
       {/* Atmósfera nocturna sutil */}
       <div
