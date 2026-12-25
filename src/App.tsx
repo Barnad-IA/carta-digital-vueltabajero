@@ -127,7 +127,7 @@ export function App() {
   );
 
   const whatsappReserveUrl = buildWhatsAppUrl(
-    `Hola! Estoy viendo la carta digital de ${venue.name} (${venue.subtitle}) y quiero información o hacer una reserva.`
+    `¡Hola! Estoy viendo la carta digital de ${venue.name} (${venue.subtitle}) y quiero hacer una reserva. ¿Me podrías dar más información, por favor?`
   );
 
   return (
