@@ -171,11 +171,7 @@ export function App() {
               <h1 className="text-lg sm:text-xl font-black tracking-tight text-white leading-tight truncate">
                 {venue.name}
               </h1>
-              <p className="text-xs font-bold text-white/85 leading-snug truncate">
-                {venue.subtitle}
-                {venue.floorNote ? ` · ${venue.floorNote}` : ''}
-              </p>
-              <p className="text-[11px] text-white/50 truncate">{venue.genre}</p>
+              <p className="text-xs text-white/65 truncate mt-0.5">{venue.genre}</p>
             </div>
           </button>
 
