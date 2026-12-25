@@ -48,6 +48,7 @@ export function App() {
   );
   const [venueModalOpen, setVenueModalOpen] = useState(false);
   const [eventModalOpen, setEventModalOpen] = useState(false);
+  const [openedEventId, setOpenedEventId] = useState<string>(EVENTS[0].id);
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [eventBannerIndex, setEventBannerIndex] = useState(0);
   const [activeCategory, setActiveCategory] = useState<ProductCategory | 'Todas'>('Todas');
@@ -56,13 +57,14 @@ export function App() {
     shouldShowChristmasIntro(getVenueBySlug(window.location.pathname))
   );
 
-  // Rotar suavemente la franja compacta de eventos cada 4.5 s
+  // Rotar suavemente la franja compacta de eventos cada 4.5 s (se pausa mientras el modal está abierto)
   useEffect(() => {
+    if (eventModalOpen) return;
     const interval = window.setInterval(() => {
       setEventBannerIndex((prev) => (prev + 1) % EVENTS.length);
     }, 4500);
     return () => window.clearInterval(interval);
-  }, []);
+  }, [eventModalOpen]);
 
   // Sincronizar botón atrás/adelante del navegador
   useEffect(() => {
@@ -221,7 +223,10 @@ export function App() {
         {/* Franja compacta de 1 sola línea para Eventos */}
         <button
           type="button"
-          onClick={() => setEventModalOpen(true)}
+          onClick={() => {
+            setOpenedEventId(currentBannerEvent.id);
+            setEventModalOpen(true);
+          }}
           className="mt-3.5 w-full rounded-xl px-3 py-2.5 border flex items-center justify-between gap-2 text-left transition-colors hover:bg-white/[0.06] cursor-pointer overflow-hidden"
           style={{
             backgroundColor: 'rgba(229, 184, 75, 0.07)',
@@ -484,7 +489,7 @@ export function App() {
 
       <EventModal
         open={eventModalOpen}
-        initialEventId={currentBannerEvent.id}
+        initialEventId={openedEventId}
         onClose={() => setEventModalOpen(false)}
       />
 

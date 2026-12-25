@@ -50,7 +50,7 @@ export const EVENTS: SpecialEvent[] = [
   {
     id: 'vueltabajero-en-la-calle-2027',
     tag: '1 ENE · 5:00 P.M.',
-    title: 'Vueltabajero en la Calle 2027',
+    title: 'Vueltabajero en la Calle',
     subtitle: 'La Clave en Concierto · "El primero, lo primero"',
     dateLabel: '1 de enero de 2027 · 5:00 p.m.',
     location: 'Vueltabajero Delicias · Cartagena',
