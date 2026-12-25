@@ -27,6 +27,19 @@ import { EventModal } from './components/EventModal';
 import { ProductCard } from './components/ProductCard';
 import { ChristmasSplash } from './components/ChristmasSplash';
 
+function isVueltabajeroVenue(v: Venue | null): boolean {
+  return v?.id === 'vueltabajero-delicias' || v?.id === 'vueltabajero-getsemani';
+}
+
+function shouldShowChristmasIntro(v: Venue | null): boolean {
+  if (!isVueltabajeroVenue(v)) return false;
+  try {
+    return sessionStorage.getItem('vb_navidad_visto') !== '1';
+  } catch {
+    return true;
+  }
+}
+
 export function App() {
   const [venue, setVenue] = useState<Venue | null>(() =>
     getVenueBySlug(window.location.pathname)
@@ -36,10 +49,9 @@ export function App() {
   const [eventBannerIndex, setEventBannerIndex] = useState(0);
   const [activeCategory, setActiveCategory] = useState<ProductCategory | 'Todas'>('Todas');
   const [searchQuery, setSearchQuery] = useState('');
-  const [showChristmasSplash, setShowChristmasSplash] = useState<boolean>(() => {
-    const initialVenue = getVenueBySlug(window.location.pathname);
-    return initialVenue?.id === 'vueltabajero-delicias';
-  });
+  const [showChristmasSplash, setShowChristmasSplash] = useState<boolean>(() =>
+    shouldShowChristmasIntro(getVenueBySlug(window.location.pathname))
+  );
 
   // Rotar suavemente la franja compacta de eventos cada 4.5 s
   useEffect(() => {
@@ -74,7 +86,7 @@ export function App() {
   const handleSelectVenue = (nextVenue: Venue) => {
     setVenue(nextVenue);
     setVenueModalOpen(false);
-    if (nextVenue.id === 'vueltabajero-delicias') {
+    if (shouldShowChristmasIntro(nextVenue)) {
       setShowChristmasSplash(true);
     }
     const targetPath = `/${nextVenue.slug}`;
@@ -135,12 +147,17 @@ export function App() {
       className="min-h-screen text-white transition-colors duration-500 relative pb-10"
       style={{ backgroundColor: venue.theme.bg }}
     >
-      {/* Intro animado Feliz Navidad (Vueltabajero Las Delicias) */}
+      {/* Intro animado Feliz Navidad 3D (Vueltabajero Las Delicias y Getsemaní) */}
       <ChristmasSplash
-        visible={showChristmasSplash && venue.id === 'vueltabajero-delicias'}
-        logo={venue.logo}
-        venueSubtitle={venue.subtitle}
-        onFinish={() => setShowChristmasSplash(false)}
+        visible={showChristmasSplash && isVueltabajeroVenue(venue)}
+        onFinish={() => {
+          try {
+            sessionStorage.setItem('vb_navidad_visto', '1');
+          } catch {
+            // ignore
+          }
+          setShowChristmasSplash(false);
+        }}
       />
 
       {/* Atmósfera nocturna sutil */}
