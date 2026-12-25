@@ -25,12 +25,17 @@ export interface Venue {
     surface: string;
     border: string;
     glow: string;
+    /** Colores con contraste >= 4.5:1 para la píldora de categoría activa */
+    activePillBg: string;
+    activePillText: string;
   };
 }
 
 export const WHATSAPP_PRIMARY = '573015492798';
 export const WHATSAPP_SECONDARY = '573017306660';
-export const PHONES_DISPLAY = '301 549 2798 · 301 730 6660';
+export const PHONE_PRIMARY_DISPLAY = '301 549 2798';
+export const PHONE_SECONDARY_DISPLAY = '301 730 6660';
+export const PHONES_DISPLAY = `${PHONE_PRIMARY_DISPLAY} · ${PHONE_SECONDARY_DISPLAY}`;
 
 export const VENUES: Venue[] = [
   {
@@ -42,7 +47,7 @@ export const VENUES: Venue[] = [
     genre: 'Salsa 100% · Pista y tradición',
     address: 'Transversal 54 #30-266 · Urb. Las Delicias',
     floorNote: '2.º piso',
-    logo: '/assets/logos/01_las_delicias_vueltabajero.png',
+    logo: '/assets/logos/01_las_delicias_vueltabajero.webp',
     instagramHandle: '@vueltabajero',
     instagramUrl: 'https://www.instagram.com/vueltabajero/',
     facebookHandle: '@Vueltabajero.Salsa 100%',
@@ -54,6 +59,8 @@ export const VENUES: Venue[] = [
       surface: '#0C1A11',
       border: 'rgba(31, 163, 74, 0.28)',
       glow: 'rgba(31, 163, 74, 0.22)',
+      activePillBg: '#22B153',
+      activePillText: '#041208',
     },
   },
   {
@@ -64,7 +71,7 @@ export const VENUES: Venue[] = [
     subtitle: 'Sede Getsemaní',
     genre: 'Salsa 100% · Centro Histórico',
     address: 'Calle de la Media Luna (Calle 30), entre La Sierpe y Guerrero',
-    logo: '/assets/logos/02_el_centro_vueltabajero.png',
+    logo: '/assets/logos/02_el_centro_vueltabajero.webp',
     instagramHandle: '@vueltabajero',
     instagramUrl: 'https://www.instagram.com/vueltabajero/',
     facebookHandle: '@Vueltabajero.Salsa 100%',
@@ -76,6 +83,8 @@ export const VENUES: Venue[] = [
       surface: '#0C1812',
       border: 'rgba(240, 195, 94, 0.28)',
       glow: 'rgba(240, 195, 94, 0.18)',
+      activePillBg: '#22B153',
+      activePillText: '#041208',
     },
   },
   {
@@ -87,7 +96,7 @@ export const VENUES: Venue[] = [
     genre: 'Clásicos 80/90 · Plancha y Karaoke',
     address: 'Transversal 54 #30-266 · Debajo de Vueltabajero',
     floorNote: '1.er piso',
-    logo: '/assets/logos/04_el_patiecito_retro.png',
+    logo: '/assets/logos/04_el_patiecito_retro.webp',
     instagramHandle: '@elpatiecitoretro',
     instagramUrl: 'https://www.instagram.com/elpatiecitoretro/',
     inTransversal54: true,
@@ -98,6 +107,8 @@ export const VENUES: Venue[] = [
       surface: '#140D22',
       border: 'rgba(230, 21, 126, 0.30)',
       glow: 'rgba(230, 21, 126, 0.22)',
+      activePillBg: '#C4106B',
+      activePillText: '#FFFFFF',
     },
   },
   {
@@ -108,7 +119,7 @@ export const VENUES: Venue[] = [
     subtitle: 'Sede Las Delicias',
     genre: 'Vallenato y Parranda Costeña',
     address: 'Transversal 54, Urb. Las Delicias · Al lado de Vueltabajero',
-    logo: '/assets/logos/03_mi_hermano_y_yo_blanco.png',
+    logo: '/assets/logos/03_mi_hermano_y_yo_blanco.webp',
     instagramHandle: '@mihermanoyyo_vallenato',
     instagramUrl: 'https://www.instagram.com/mihermanoyyo_vallenato/',
     inTransversal54: true,
@@ -119,6 +130,8 @@ export const VENUES: Venue[] = [
       surface: '#1C120A',
       border: 'rgba(255, 138, 31, 0.30)',
       glow: 'rgba(255, 138, 31, 0.22)',
+      activePillBg: '#FF8A1F',
+      activePillText: '#140B03',
     },
   },
 ];

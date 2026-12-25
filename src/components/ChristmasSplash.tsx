@@ -17,14 +17,30 @@ const EDGE_MASK_STYLE: React.CSSProperties = {
 
 export function ChristmasSplash({ visible, onFinish }: ChristmasSplashProps) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
+  const onFinishRef = useRef(onFinish);
+  onFinishRef.current = onFinish;
+
   const [useFallback, setUseFallback] = useState(false);
 
   useEffect(() => {
     if (!visible) return;
 
+    const finishOnce = (() => {
+      let called = false;
+      return () => {
+        if (called) return;
+        called = true;
+        onFinishRef.current();
+      };
+    })();
+
     const prefersReduced =
       typeof window !== 'undefined' &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    const saveData =
+      typeof navigator !== 'undefined' &&
+      Boolean((navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData);
 
     let fallbackCloseTimer: number | undefined;
     let loadTimeout: number | undefined;
@@ -33,21 +49,27 @@ export function ChristmasSplash({ visible, onFinish }: ChristmasSplashProps) {
     const triggerFallback = () => {
       setUseFallback(true);
       if (!fallbackCloseTimer) {
-        fallbackCloseTimer = window.setTimeout(() => {
-          onFinish();
-        }, 1800);
+        fallbackCloseTimer = window.setTimeout(finishOnce, 1800);
       }
     };
 
-    if (prefersReduced) {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') finishOnce();
+    };
+    window.addEventListener('keydown', onKeyDown);
+
+    if (prefersReduced || saveData) {
       triggerFallback();
       return () => {
+        window.removeEventListener('keydown', onKeyDown);
         if (fallbackCloseTimer) window.clearTimeout(fallbackCloseTimer);
       };
     }
 
     const video = videoRef.current;
-    if (!video) return;
+    if (!video) {
+      return () => window.removeEventListener('keydown', onKeyDown);
+    }
 
     // Garantizar muted real en DOM (fix Safari iOS + React)
     video.muted = true;
@@ -63,10 +85,7 @@ export function ChristmasSplash({ visible, onFinish }: ChristmasSplashProps) {
     };
 
     const handleEnded = () => {
-      // Pausa brevísima en el cuadro final con el gorro puesto antes del fade-out
-      fallbackCloseTimer = window.setTimeout(() => {
-        onFinish();
-      }, 450);
+      fallbackCloseTimer = window.setTimeout(finishOnce, 450);
     };
 
     const handleError = () => {
@@ -78,14 +97,15 @@ export function ChristmasSplash({ visible, onFinish }: ChristmasSplashProps) {
     video.addEventListener('ended', handleEnded, { once: true });
     video.addEventListener('error', handleError, { once: true });
 
-    // Si en 3.8s no ha arrancado (red lenta), mostrar respaldo sin dejar hueco vacío
+    // Si en 3.8s no arranca (red lenta), mostrar respaldo sin hueco vacío
     loadTimeout = window.setTimeout(triggerFallback, 3800);
-    // Seguro máximo para no quedarse bloqueado jamás
-    maxSafetyTimer = window.setTimeout(onFinish, 7200);
+    // Seguro absoluto desde la apertura inicial (B9: nunca se reinicia)
+    maxSafetyTimer = window.setTimeout(finishOnce, 7200);
 
     video.play().catch(triggerFallback);
 
     return () => {
+      window.removeEventListener('keydown', onKeyDown);
       video.removeEventListener('playing', handlePlaying);
       video.removeEventListener('ended', handleEnded);
       video.removeEventListener('error', handleError);
@@ -93,7 +113,7 @@ export function ChristmasSplash({ visible, onFinish }: ChristmasSplashProps) {
       if (fallbackCloseTimer) window.clearTimeout(fallbackCloseTimer);
       if (maxSafetyTimer) window.clearTimeout(maxSafetyTimer);
     };
-  }, [visible, onFinish]);
+  }, [visible]);
 
   return (
     <AnimatePresence>
@@ -102,10 +122,7 @@ export function ChristmasSplash({ visible, onFinish }: ChristmasSplashProps) {
           initial={{ opacity: 1 }}
           exit={{ opacity: 0, transition: { duration: 0.55, ease: 'easeOut' } }}
           onClick={onFinish}
-          role="button"
-          tabIndex={0}
-          aria-label="Cerrar saludo de Feliz Navidad"
-          className="fixed inset-0 z-50 flex flex-col items-center justify-center px-5 cursor-pointer select-none"
+          className="fixed inset-0 z-50 flex flex-col items-center justify-center px-5 select-none"
           style={{
             backgroundColor: '#123a14',
             paddingTop: 'env(safe-area-inset-top)',
@@ -159,14 +176,16 @@ export function ChristmasSplash({ visible, onFinish }: ChristmasSplashProps) {
             </p>
           </motion.div>
 
-          <motion.p
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 0.55 }}
-            transition={{ delay: 1.2, duration: 0.4 }}
-            className="absolute bottom-7 text-[11px] font-medium text-white/70"
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              onFinish();
+            }}
+            className="absolute bottom-7 px-5 py-2.5 rounded-full text-xs font-bold text-white/90 bg-white/12 hover:bg-white/20 border border-white/20 cursor-pointer min-h-[40px]"
           >
-            Toca para ir a la carta
-          </motion.p>
+            Ver carta
+          </button>
         </motion.div>
       )}
     </AnimatePresence>

@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { MapPin, X, ChevronRight, Music } from 'lucide-react';
 import { VENUES, type Venue } from '../data/venues';
@@ -17,6 +18,14 @@ export function VenueSelectorModal({
   onClose,
   isLanding = false,
 }: VenueSelectorModalProps) {
+  useEffect(() => {
+    if (!open || isLanding || !onClose) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [open, isLanding, onClose]);
   if (isLanding) {
     return (
       <div className="min-h-screen bg-[#07090D] text-white flex flex-col justify-between relative overflow-hidden">
@@ -122,6 +131,9 @@ export function VenueSelectorModal({
           onClick={onClose}
         >
           <motion.div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="venue-modal-title"
             initial={{ y: 40, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
             exit={{ y: 40, opacity: 0 }}
@@ -134,14 +146,16 @@ export function VenueSelectorModal({
                 <p className="text-[11px] uppercase tracking-[0.16em] font-bold text-white/50">
                   Grupo Vueltabajero
                 </p>
-                <h2 className="text-lg font-extrabold text-white">Nuestras 4 sedes en Cartagena</h2>
+                <h2 id="venue-modal-title" className="text-lg font-extrabold text-white">
+                  Nuestras 4 sedes en Cartagena
+                </h2>
               </div>
               {onClose && (
                 <button
                   type="button"
                   onClick={onClose}
                   aria-label="Cerrar selector de sedes"
-                  className="w-9 h-9 rounded-full bg-white/8 hover:bg-white/15 flex items-center justify-center text-white/80 cursor-pointer"
+                  className="w-10 h-10 rounded-full bg-white/8 hover:bg-white/15 flex items-center justify-center text-white/85 cursor-pointer"
                 >
                   <X className="w-5 h-5" />
                 </button>

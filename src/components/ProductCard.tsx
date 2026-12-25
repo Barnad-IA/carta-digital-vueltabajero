@@ -1,4 +1,6 @@
+import { useState } from 'react';
 import { motion } from 'framer-motion';
+import { Wine } from 'lucide-react';
 import { formatCOP, type Product } from '../data/products';
 import type { Venue } from '../data/venues';
 
@@ -16,6 +18,7 @@ export function ProductCard({
   onSelect,
 }: ProductCardProps) {
   const imageSrc = product.venueImages?.[venue.id] ?? product.image;
+  const [imgFailed, setImgFailed] = useState(false);
 
   if (layoutMode === 'horizontal') {
     return (
@@ -34,13 +37,18 @@ export function ProductCard({
             className="pointer-events-none absolute inset-1 rounded-full blur-xl opacity-35 group-hover:opacity-65 transition-opacity"
             style={{ backgroundColor: venue.theme.glow }}
           />
-          <img
-            src={imageSrc}
-            alt={product.name}
-            loading="lazy"
-            decoding="async"
-            className="relative z-10 max-h-20 sm:max-h-28 w-auto max-w-full object-contain drop-shadow-[0_6px_12px_rgba(0,0,0,0.65)] transition-transform duration-300 group-hover:scale-105"
-          />
+          {imgFailed ? (
+            <Wine className="relative z-10 w-7 h-7 text-white/35" aria-hidden="true" />
+          ) : (
+            <img
+              src={imageSrc}
+              alt={product.name}
+              loading="lazy"
+              decoding="async"
+              onError={() => setImgFailed(true)}
+              className="relative z-10 max-h-20 sm:max-h-28 w-auto max-w-full object-contain drop-shadow-[0_6px_12px_rgba(0,0,0,0.65)] transition-transform duration-300 group-hover:scale-105"
+            />
+          )}
         </div>
 
         <div className="min-w-0 flex-1 flex flex-col items-start justify-center gap-1">
@@ -102,13 +110,18 @@ export function ProductCard({
           </span>
         )}
 
-        <img
-          src={imageSrc}
-          alt={product.name}
-          loading="lazy"
-          decoding="async"
-          className="relative z-10 max-h-28 sm:max-h-32 w-auto object-contain drop-shadow-[0_10px_16px_rgba(0,0,0,0.65)] transition-transform duration-300 group-hover:scale-105"
-        />
+        {imgFailed ? (
+          <Wine className="relative z-10 w-10 h-10 text-white/35" aria-hidden="true" />
+        ) : (
+          <img
+            src={imageSrc}
+            alt={product.name}
+            loading="lazy"
+            decoding="async"
+            onError={() => setImgFailed(true)}
+            className="relative z-10 max-h-28 sm:max-h-32 w-auto object-contain drop-shadow-[0_10px_16px_rgba(0,0,0,0.65)] transition-transform duration-300 group-hover:scale-105"
+          />
+        )}
       </div>
 
       <div className="px-3.5 pb-3.5 pt-1 flex-1 flex flex-col justify-between gap-2 w-full">

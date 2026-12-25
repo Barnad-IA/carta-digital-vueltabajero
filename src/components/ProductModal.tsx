@@ -1,5 +1,6 @@
+import { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { ChevronRight, X } from 'lucide-react';
+import { ChevronRight, Wine, X } from 'lucide-react';
 import { formatCOP, PRODUCTS, type Product } from '../data/products';
 import type { Venue } from '../data/venues';
 
@@ -16,6 +17,21 @@ export function ProductModal({
   onSelectProduct,
   onClose,
 }: ProductModalProps) {
+  const [heroFailed, setHeroFailed] = useState(false);
+
+  useEffect(() => {
+    setHeroFailed(false);
+  }, [product?.id, venue.id]);
+
+  useEffect(() => {
+    if (!product) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [product, onClose]);
+
   const imageSrc = product
     ? (product.venueImages?.[venue.id] ?? product.image)
     : '';
@@ -38,6 +54,9 @@ export function ProductModal({
         >
           <motion.div
             key={product.id}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="product-modal-title"
             initial={{ y: 44, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
             exit={{ y: 44, opacity: 0 }}
@@ -56,9 +75,9 @@ export function ProductModal({
                 type="button"
                 onClick={onClose}
                 aria-label="Cerrar detalle del producto"
-                className="absolute top-3.5 right-3.5 z-20 w-9 h-9 rounded-full bg-black/50 hover:bg-black/75 border border-white/12 flex items-center justify-center text-white/85 cursor-pointer"
+                className="absolute top-3.5 right-3.5 z-20 w-10 h-10 rounded-full bg-black/55 hover:bg-black/80 border border-white/15 flex items-center justify-center text-white/90 cursor-pointer"
               >
-                <X className="w-4 h-4" />
+                <X className="w-5 h-5" />
               </button>
 
               {product.badge && (
@@ -74,15 +93,22 @@ export function ProductModal({
                 </span>
               )}
 
-              <motion.img
-                key={imageSrc}
-                src={imageSrc}
-                alt={product.name}
-                initial={{ scale: 0.92, opacity: 0 }}
-                animate={{ scale: 1, opacity: 1 }}
-                transition={{ duration: 0.25 }}
-                className="relative z-10 h-52 sm:h-56 w-auto max-w-full object-contain drop-shadow-[0_18px_28px_rgba(0,0,0,0.75)]"
-              />
+              {heroFailed ? (
+                <div className="h-44 flex items-center justify-center">
+                  <Wine className="w-16 h-16 text-white/30" aria-hidden="true" />
+                </div>
+              ) : (
+                <motion.img
+                  key={imageSrc}
+                  src={imageSrc}
+                  alt={product.name}
+                  onError={() => setHeroFailed(true)}
+                  initial={{ scale: 0.92, opacity: 0 }}
+                  animate={{ scale: 1, opacity: 1 }}
+                  transition={{ duration: 0.25 }}
+                  className="relative z-10 h-52 sm:h-56 w-auto max-w-full object-contain drop-shadow-[0_18px_28px_rgba(0,0,0,0.75)]"
+                />
+              )}
             </div>
 
             {/* Contenido */}
@@ -92,7 +118,10 @@ export function ProductModal({
                   {product.category}
                 </p>
                 <div className="mt-1 flex items-baseline justify-between gap-3">
-                  <h2 className="text-xl font-black text-white leading-tight">
+                  <h2
+                    id="product-modal-title"
+                    className="text-xl font-black text-white leading-tight"
+                  >
                     {product.name}
                   </h2>
                   <span
@@ -129,6 +158,9 @@ export function ProductModal({
                               src={thumb}
                               alt={item.name}
                               loading="lazy"
+                              onError={(e) => {
+                                e.currentTarget.style.display = 'none';
+                              }}
                               className="max-h-full max-w-full object-contain drop-shadow-[0_4px_8px_rgba(0,0,0,0.6)]"
                             />
                           </div>

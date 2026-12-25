@@ -7,6 +7,8 @@ export interface SpecialEvent {
   location: string;
   priceHighlight: string;
   isExpectation?: boolean;
+  /** Fecha límite en hora de Cartagena (-05:00) tras la cual el evento deja de mostrarse */
+  expiresAt?: string;
   accent: string;
   accentSecondary: string;
   flyers?: string[];
@@ -26,6 +28,7 @@ export const EVENTS: SpecialEvent[] = [
     dateLabel: '31 de diciembre de 2026',
     location: 'Explanada de las Bóvedas · Murallas de Cartagena',
     priceHighlight: 'Individual $150.000 · Mesa (10 pers.) $1.500.000',
+    expiresAt: '2027-01-01T06:00:00-05:00',
     accent: '#E5B84B',
     accentSecondary: '#1FA34A',
     flyers: [
@@ -55,6 +58,7 @@ export const EVENTS: SpecialEvent[] = [
     dateLabel: '1 de enero de 2027 · 5:00 p.m.',
     location: 'Vueltabajero Delicias · Cartagena',
     priceHighlight: 'Cover en preventa: $20.000',
+    expiresAt: '2027-01-02T06:00:00-05:00',
     accent: '#1FA34A',
     accentSecondary: '#FFD31A',
     flyers: ['/assets/eventos/calle_2027_la_clave.jpg'],
@@ -93,3 +97,12 @@ export const EVENTS: SpecialEvent[] = [
     ctaLabel: 'Quiero que me avisen primero',
   },
 ];
+
+export function getActiveEvents(now = new Date()): SpecialEvent[] {
+  const ts = now.getTime();
+  return EVENTS.filter((ev) => {
+    if (!ev.expiresAt) return true;
+    const end = Date.parse(ev.expiresAt);
+    return Number.isNaN(end) || ts < end;
+  });
+}

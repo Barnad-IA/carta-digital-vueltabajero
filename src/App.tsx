@@ -1,5 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ChevronDown,
   ChevronRight,
@@ -11,9 +10,12 @@ import {
 } from 'lucide-react';
 import {
   VENUES,
+  WHATSAPP_PRIMARY,
+  WHATSAPP_SECONDARY,
+  PHONE_PRIMARY_DISPLAY,
+  PHONE_SECONDARY_DISPLAY,
   buildWhatsAppUrl,
   getVenueBySlug,
-  PHONES_DISPLAY,
   type Venue,
 } from './data/venues';
 import {
@@ -22,12 +24,23 @@ import {
   type Product,
   type ProductCategory,
 } from './data/products';
-import { EVENTS } from './data/events';
+import { getActiveEvents } from './data/events';
 import { VenueSelectorModal } from './components/VenueSelectorModal';
+import { EventBanner } from './components/EventBanner';
 import { EventModal } from './components/EventModal';
 import { ProductCard } from './components/ProductCard';
 import { ProductModal } from './components/ProductModal';
 import { ChristmasSplash } from './components/ChristmasSplash';
+
+type ActiveModal = 'none' | 'venue' | 'event' | 'product';
+
+function normalizeText(value: string): string {
+  return value
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .trim();
+}
 
 function isVueltabajeroVenue(v: Venue | null): boolean {
   return v?.id === 'vueltabajero-delicias' || v?.id === 'vueltabajero-getsemani';
@@ -46,29 +59,65 @@ export function App() {
   const [venue, setVenue] = useState<Venue | null>(() =>
     getVenueBySlug(window.location.pathname)
   );
-  const [venueModalOpen, setVenueModalOpen] = useState(false);
-  const [eventModalOpen, setEventModalOpen] = useState(false);
-  const [openedEventId, setOpenedEventId] = useState<string>(EVENTS[0].id);
+  const [activeModal, setActiveModal] = useState<ActiveModal>('none');
+  const [openedEventId, setOpenedEventId] = useState<string | undefined>(undefined);
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
-  const [eventBannerIndex, setEventBannerIndex] = useState(0);
   const [activeCategory, setActiveCategory] = useState<ProductCategory | 'Todas'>('Todas');
   const [searchQuery, setSearchQuery] = useState('');
   const [showChristmasSplash, setShowChristmasSplash] = useState<boolean>(() =>
     shouldShowChristmasIntro(getVenueBySlug(window.location.pathname))
   );
 
-  // Rotar suavemente la franja compacta de eventos cada 4.5 s (se pausa mientras el modal está abierto)
-  useEffect(() => {
-    if (eventModalOpen) return;
-    const interval = window.setInterval(() => {
-      setEventBannerIndex((prev) => (prev + 1) % EVENTS.length);
-    }, 4500);
-    return () => window.clearInterval(interval);
-  }, [eventModalOpen]);
+  const activeModalRef = useRef<ActiveModal>('none');
+  activeModalRef.current = activeModal;
 
-  // Sincronizar botón atrás/adelante del navegador
+  const activeEvents = useMemo(() => getActiveEvents(), []);
+
+  // B2: Abrir modales registrando entrada en historial para que "Atrás" cierre el modal sin cambiar de sede
+  const openModalWithHistory = useCallback((modal: Exclude<ActiveModal, 'none'>) => {
+    if (activeModalRef.current === 'none') {
+      window.history.pushState({ modal }, '', window.location.pathname);
+    }
+    setActiveModal(modal);
+  }, []);
+
+  const closeModal = useCallback(() => {
+    if (activeModalRef.current === 'none') return;
+    setActiveModal('none');
+    setSelectedProduct(null);
+    if (window.history.state && (window.history.state as { modal?: string }).modal) {
+      window.history.back();
+    }
+  }, []);
+
+  const handleOpenProduct = useCallback(
+    (product: Product) => {
+      setSelectedProduct(product);
+      openModalWithHistory('product');
+    },
+    [openModalWithHistory]
+  );
+
+  const handleOpenEvent = useCallback(
+    (eventId: string) => {
+      setOpenedEventId(eventId);
+      openModalWithHistory('event');
+    },
+    [openModalWithHistory]
+  );
+
+  const handleOpenVenueSelector = useCallback(() => {
+    openModalWithHistory('venue');
+  }, [openModalWithHistory]);
+
+  // Sincronizar botón atrás/adelante del navegador (B2)
   useEffect(() => {
     const onPopState = () => {
+      if (activeModalRef.current !== 'none') {
+        setActiveModal('none');
+        setSelectedProduct(null);
+        return;
+      }
       setVenue(getVenueBySlug(window.location.pathname));
     };
     window.addEventListener('popstate', onPopState);
@@ -88,35 +137,48 @@ export function App() {
     }
   }, [venue]);
 
-  const handleSelectVenue = (nextVenue: Venue) => {
+  const handleSelectVenue = useCallback((nextVenue: Venue) => {
     setVenue(nextVenue);
-    setVenueModalOpen(false);
+    setActiveModal('none');
+    setSelectedProduct(null);
     if (shouldShowChristmasIntro(nextVenue)) {
       setShowChristmasSplash(true);
     }
     const targetPath = `/${nextVenue.slug}`;
-    if (window.location.pathname !== targetPath) {
+    if (window.history.state && (window.history.state as { modal?: string }).modal) {
+      window.history.replaceState({}, '', targetPath);
+    } else if (window.location.pathname !== targetPath) {
       window.history.pushState({}, '', targetPath);
     }
     window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
+  }, []);
+
+  const handleFinishChristmasSplash = useCallback(() => {
+    try {
+      sessionStorage.setItem('vb_navidad_visto', '1');
+    } catch {
+      // ignore
+    }
+    setShowChristmasSplash(false);
+  }, []);
+
+  // B1: Búsqueda normalizada (sin tildes ni mayúsculas)
+  const normalizedQuery = useMemo(() => normalizeText(searchQuery), [searchQuery]);
 
   const filteredProducts = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
     return PRODUCTS.filter((product) => {
       const matchesCat = activeCategory === 'Todas' || product.category === activeCategory;
       if (!matchesCat) return false;
-      if (!q) return true;
-      return (
-        product.name.toLowerCase().includes(q) ||
-        product.category.toLowerCase().includes(q) ||
-        (product.badge && product.badge.toLowerCase().includes(q))
+      if (!normalizedQuery) return true;
+      const haystack = normalizeText(
+        `${product.name} ${product.category} ${product.badge ?? ''} ${product.description}`
       );
+      return haystack.includes(normalizedQuery);
     });
-  }, [activeCategory, searchQuery]);
+  }, [activeCategory, normalizedQuery]);
 
   const groupedProducts = useMemo(() => {
-    const map = new Map<ProductCategory, typeof PRODUCTS>();
+    const map = new Map<ProductCategory, Product[]>();
     for (const cat of CATEGORIES) {
       const list = filteredProducts.filter((p) => p.category === cat);
       if (list.length > 0) {
@@ -137,15 +199,13 @@ export function App() {
     );
   }
 
-  const currentBannerEvent = EVENTS[eventBannerIndex];
-
   const siblingVenues = VENUES.filter((v) =>
     venue.inTransversal54 ? v.inTransversal54 && v.id !== venue.id : v.id !== venue.id
   );
 
-  const whatsappReserveUrl = buildWhatsAppUrl(
-    `¡Hola! Estoy viendo la carta digital de ${venue.name} (${venue.subtitle}) y quiero hacer una reserva. ¿Me podrías dar más información, por favor?`
-  );
+  const reserveMessage = `¡Hola! Estoy viendo la carta digital de ${venue.name} (${venue.subtitle}) y quiero hacer una reserva. ¿Me podrías dar más información, por favor?`;
+  const whatsappPrimaryUrl = buildWhatsAppUrl(reserveMessage, WHATSAPP_PRIMARY);
+  const whatsappSecondaryUrl = buildWhatsAppUrl(reserveMessage, WHATSAPP_SECONDARY);
 
   return (
     <div
@@ -155,14 +215,7 @@ export function App() {
       {/* Intro animado Feliz Navidad 3D (Vueltabajero Las Delicias y Getsemaní) */}
       <ChristmasSplash
         visible={showChristmasSplash && isVueltabajeroVenue(venue)}
-        onFinish={() => {
-          try {
-            sessionStorage.setItem('vb_navidad_visto', '1');
-          } catch {
-            // ignore
-          }
-          setShowChristmasSplash(false);
-        }}
+        onFinish={handleFinishChristmasSplash}
       />
 
       {/* Atmósfera nocturna sutil */}
@@ -173,15 +226,15 @@ export function App() {
         }}
       />
 
-      {/* Header compacto limpio (1 sola fila, sin tarjeta recargada) */}
+      {/* Header compacto limpio */}
       <header className="relative z-20 max-w-4xl mx-auto px-4 pt-4 pb-2">
-        <div className="flex items-center justify-between gap-2.5">
+        <div className="flex items-center justify-between gap-2">
           <button
             type="button"
-            onClick={() => setVenueModalOpen(true)}
-            className="flex items-center gap-3 min-w-0 text-left cursor-pointer group"
+            onClick={handleOpenVenueSelector}
+            className="flex items-center gap-2.5 sm:gap-3 min-w-0 text-left cursor-pointer group"
           >
-            <div className="w-14 h-14 sm:w-16 sm:h-16 shrink-0 flex items-center justify-center">
+            <div className="w-12 h-12 sm:w-16 sm:h-16 shrink-0 flex items-center justify-center">
               <img
                 src={venue.logo}
                 alt={`${venue.name} ${venue.subtitle}`}
@@ -190,81 +243,45 @@ export function App() {
             </div>
 
             <div className="min-w-0">
-              <h1 className="text-lg sm:text-xl font-black tracking-tight text-white leading-tight truncate">
+              <h1 className="text-base sm:text-xl font-black tracking-tight text-white leading-[1.15] line-clamp-2">
                 {venue.name}
               </h1>
-              <p className="text-xs text-white/65 truncate mt-0.5">{venue.genre}</p>
+              <p className="text-[11px] sm:text-xs text-white/65 truncate mt-0.5">
+                {venue.genre}
+              </p>
             </div>
           </button>
 
-          <div className="flex items-center gap-1.5 shrink-0">
+          <div className="flex items-center gap-1 shrink-0">
             <a
-              href={whatsappReserveUrl}
+              href={whatsappPrimaryUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-extrabold text-black transition-transform active:scale-95"
+              className="inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-2.5 rounded-full text-xs font-extrabold text-black transition-transform active:scale-95 min-h-[40px]"
               style={{ backgroundColor: venue.theme.secondary }}
             >
-              <MessageCircle className="w-3.5 h-3.5" />
+              <MessageCircle className="w-3.5 h-3.5 shrink-0" />
               <span>Reservas</span>
             </a>
 
             <button
               type="button"
-              onClick={() => setVenueModalOpen(true)}
+              onClick={handleOpenVenueSelector}
               aria-label="Cambiar de sede"
-              className="w-8 h-8 rounded-full flex items-center justify-center text-white/70 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+              className="w-10 h-10 rounded-full flex items-center justify-center text-white/75 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
             >
-              <ChevronDown className="w-4 h-4" />
+              <ChevronDown className="w-5 h-5" />
             </button>
           </div>
         </div>
 
-        {/* Franja compacta de 1 sola línea para Eventos */}
-        <button
-          type="button"
-          onClick={() => {
-            setOpenedEventId(currentBannerEvent.id);
-            setEventModalOpen(true);
-          }}
-          className="mt-3.5 w-full rounded-xl px-3 py-2.5 border flex items-center justify-between gap-2 text-left transition-colors hover:bg-white/[0.06] cursor-pointer overflow-hidden"
-          style={{
-            backgroundColor: 'rgba(229, 184, 75, 0.07)',
-            borderColor: 'rgba(229, 184, 75, 0.24)',
-          }}
-        >
-          <AnimatePresence mode="wait">
-            <motion.div
-              key={currentBannerEvent.id}
-              initial={{ opacity: 0, y: 6 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -6 }}
-              transition={{ duration: 0.25 }}
-              className="flex items-center gap-2 min-w-0 flex-1"
-            >
-              <span
-                className="shrink-0 text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-md"
-                style={{
-                  backgroundColor: `${currentBannerEvent.accent}26`,
-                  color: currentBannerEvent.accent,
-                }}
-              >
-                {currentBannerEvent.tag}
-              </span>
-              <span className="text-xs font-bold text-white/95 truncate">
-                {currentBannerEvent.title}
-              </span>
-            </motion.div>
-          </AnimatePresence>
-
-          <span
-            className="shrink-0 text-[11px] font-extrabold flex items-center gap-0.5"
-            style={{ color: venue.theme.secondary }}
-          >
-            Ver detalles
-            <ChevronRight className="w-3.5 h-3.5" />
-          </span>
-        </button>
+        {/* Franja compacta aislada para Eventos (B6, B7, B9) */}
+        <EventBanner
+          events={activeEvents}
+          paused={activeModal === 'event'}
+          accentColor={venue.theme.secondary}
+          onOpenEvent={handleOpenEvent}
+        />
       </header>
 
       {/* Barra sticky: Buscador + Categorías */}
@@ -273,7 +290,7 @@ export function App() {
         style={{ backgroundColor: `${venue.theme.bg}EB` }}
       >
         <div className="max-w-4xl mx-auto px-4 pt-2.5 pb-3 space-y-2.5">
-          {/* Buscador */}
+          {/* Buscador 16px para evitar zoom automático en iPhone */}
           <div className="relative">
             <Search className="w-4 h-4 text-white/40 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
@@ -281,21 +298,22 @@ export function App() {
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Buscar licor, cerveza, whisky..."
-              className="w-full rounded-xl bg-white/[0.05] border border-white/10 pl-10 pr-9 py-2.5 text-sm text-white placeholder:text-white/40 focus:outline-none focus:border-white/25 transition-colors"
+              aria-label="Buscar productos en la carta"
+              className="w-full rounded-xl bg-white/[0.05] border border-white/10 pl-10 pr-11 py-2.5 text-base sm:text-sm text-white placeholder:text-white/40 focus:outline-none focus:border-white/25 transition-colors"
             />
             {searchQuery && (
               <button
                 type="button"
                 onClick={() => setSearchQuery('')}
                 aria-label="Limpiar búsqueda"
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-white/12 flex items-center justify-center text-white/80 cursor-pointer"
+                className="absolute right-1.5 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white/85 cursor-pointer"
               >
-                <X className="w-3.5 h-3.5" />
+                <X className="w-4 h-4" />
               </button>
             )}
           </div>
 
-          {/* Filtros de categorías */}
+          {/* Filtros de categorías con contraste WCAG >= 4.5:1 y área táctil cómoda */}
           <div className="flex gap-2 overflow-x-auto no-scrollbar">
             {(['Todas', ...CATEGORIES] as const).map((cat) => {
               const isSelected = activeCategory === cat;
@@ -303,19 +321,20 @@ export function App() {
                 <button
                   key={cat}
                   type="button"
+                  aria-pressed={isSelected}
                   onClick={() => setActiveCategory(cat)}
-                  className="shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer border"
+                  className="shrink-0 px-3.5 py-2 rounded-full text-xs font-extrabold transition-all cursor-pointer border min-h-[38px]"
                   style={
                     isSelected
                       ? {
-                          backgroundColor: venue.theme.primary,
-                          borderColor: venue.theme.primary,
-                          color: '#FFFFFF',
+                          backgroundColor: venue.theme.activePillBg,
+                          borderColor: venue.theme.activePillBg,
+                          color: venue.theme.activePillText,
                         }
                       : {
                           backgroundColor: 'rgba(255,255,255,0.04)',
                           borderColor: 'rgba(255,255,255,0.10)',
-                          color: 'rgba(255,255,255,0.75)',
+                          color: 'rgba(255,255,255,0.80)',
                         }
                   }
                 >
@@ -331,21 +350,38 @@ export function App() {
       <main className="relative z-10 max-w-4xl mx-auto px-4 pt-5">
         {groupedProducts.length === 0 ? (
           <div className="text-center py-14 px-4">
-            <p className="text-base font-bold text-white">No encontramos "{searchQuery}"</p>
-            <p className="text-xs text-white/55 mt-1">
-              Prueba buscando otro producto o limpia el filtro.
+            <p className="text-base font-bold text-white [overflow-wrap:anywhere]">
+              {searchQuery.trim()
+                ? `No encontramos "${searchQuery.trim()}"${activeCategory !== 'Todas' ? ` en ${activeCategory}` : ''}`
+                : 'Sin productos disponibles en esta categoría'}
             </p>
-            <button
-              type="button"
-              onClick={() => {
-                setSearchQuery('');
-                setActiveCategory('Todas');
-              }}
-              className="mt-4 px-4 py-2 rounded-full text-xs font-extrabold text-black cursor-pointer"
-              style={{ backgroundColor: venue.theme.secondary }}
-            >
-              Ver toda la carta
-            </button>
+            <p className="text-xs text-white/55 mt-1">
+              {activeCategory !== 'Todas' && searchQuery.trim()
+                ? 'Prueba buscando el mismo término en toda la carta.'
+                : 'Prueba buscando otro producto o limpia el filtro.'}
+            </p>
+            <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+              {activeCategory !== 'Todas' && searchQuery.trim() && (
+                <button
+                  type="button"
+                  onClick={() => setActiveCategory('Todas')}
+                  className="px-4 py-2.5 rounded-full text-xs font-extrabold text-black cursor-pointer min-h-[40px]"
+                  style={{ backgroundColor: venue.theme.secondary }}
+                >
+                  Buscar en todas las categorías
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => {
+                  setSearchQuery('');
+                  setActiveCategory('Todas');
+                }}
+                className="px-4 py-2.5 rounded-full text-xs font-extrabold cursor-pointer min-h-[40px] border border-white/15 bg-white/8 text-white"
+              >
+                Ver toda la carta
+              </button>
+            </div>
           </div>
         ) : (
           <div className="space-y-8">
@@ -389,7 +425,7 @@ export function App() {
                                 product={product}
                                 venue={venue}
                                 layoutMode="vertical"
-                                onSelect={setSelectedProduct}
+                                onSelect={handleOpenProduct}
                               />
                             ))}
                           </div>
@@ -402,7 +438,7 @@ export function App() {
                                 product={product}
                                 venue={venue}
                                 layoutMode="horizontal"
-                                onSelect={setSelectedProduct}
+                                onSelect={handleOpenProduct}
                               />
                             ))}
                           </div>
@@ -429,7 +465,7 @@ export function App() {
                 key={other.id}
                 type="button"
                 onClick={() => handleSelectVenue(other)}
-                className="shrink-0 flex items-center gap-2.5 px-3 py-2 rounded-full border border-white/10 bg-white/[0.04] hover:bg-white/[0.08] transition-colors cursor-pointer"
+                className="shrink-0 flex items-center gap-2.5 px-3 py-2 rounded-full border border-white/10 bg-white/[0.04] hover:bg-white/[0.08] transition-colors cursor-pointer min-h-[42px]"
               >
                 <img
                   src={other.logo}
@@ -447,26 +483,35 @@ export function App() {
         </section>
       </main>
 
-      {/* Footer limpio con redes, reservas y texto operativo */}
+      {/* Footer limpio con redes, dos enlaces independientes de WhatsApp (B5) y texto operativo */}
       <footer className="relative z-10 max-w-4xl mx-auto px-4 mt-8 pt-6 pb-6 border-t border-white/10 text-center space-y-3">
         <div className="flex flex-wrap items-center justify-center gap-2">
           <a
             href={venue.instagramUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold bg-white/[0.05] hover:bg-white/10 border border-white/10 text-white"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-bold bg-white/[0.05] hover:bg-white/10 border border-white/10 text-white min-h-[38px]"
           >
             <Instagram className="w-3.5 h-3.5" style={{ color: venue.theme.secondary }} />
             {venue.instagramHandle}
           </a>
           <a
-            href={whatsappReserveUrl}
+            href={whatsappPrimaryUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold bg-white/[0.05] hover:bg-white/10 border border-white/10 text-white"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-bold bg-white/[0.05] hover:bg-white/10 border border-white/10 text-white min-h-[38px]"
           >
             <Phone className="w-3.5 h-3.5" style={{ color: venue.theme.secondary }} />
-            {PHONES_DISPLAY}
+            {PHONE_PRIMARY_DISPLAY}
+          </a>
+          <a
+            href={whatsappSecondaryUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-bold bg-white/[0.05] hover:bg-white/10 border border-white/10 text-white min-h-[38px]"
+          >
+            <Phone className="w-3.5 h-3.5" style={{ color: venue.theme.secondary }} />
+            {PHONE_SECONDARY_DISPLAY}
           </a>
         </div>
 
@@ -479,25 +524,26 @@ export function App() {
         </p>
       </footer>
 
-      {/* Modales */}
+      {/* Modales sincronizados con historial (B2) y Escape (B3) */}
       <VenueSelectorModal
-        open={venueModalOpen}
+        open={activeModal === 'venue'}
         currentVenue={venue}
         onSelect={handleSelectVenue}
-        onClose={() => setVenueModalOpen(false)}
+        onClose={closeModal}
       />
 
       <EventModal
-        open={eventModalOpen}
+        open={activeModal === 'event'}
+        events={activeEvents}
         initialEventId={openedEventId}
-        onClose={() => setEventModalOpen(false)}
+        onClose={closeModal}
       />
 
       <ProductModal
-        product={selectedProduct}
+        product={activeModal === 'product' ? selectedProduct : null}
         venue={venue}
         onSelectProduct={setSelectedProduct}
-        onClose={() => setSelectedProduct(null)}
+        onClose={closeModal}
       />
     </div>
   );

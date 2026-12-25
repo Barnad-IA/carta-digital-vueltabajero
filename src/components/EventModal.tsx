@@ -1,17 +1,23 @@
 import { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Calendar, Check, ChevronLeft, ChevronRight, MapPin, MessageCircle, X, Flame } from 'lucide-react';
-import { EVENTS, type SpecialEvent } from '../data/events';
+import type { SpecialEvent } from '../data/events';
 import { buildWhatsAppUrl, PHONES_DISPLAY } from '../data/venues';
 
 interface EventModalProps {
   open: boolean;
+  events: SpecialEvent[];
   initialEventId?: string;
   onClose: () => void;
 }
 
-export function EventModal({ open, initialEventId, onClose }: EventModalProps) {
-  const [activeId, setActiveId] = useState<string>(initialEventId ?? EVENTS[0].id);
+export function EventModal({
+  open,
+  events,
+  initialEventId,
+  onClose,
+}: EventModalProps) {
+  const [activeId, setActiveId] = useState<string>(initialEventId ?? events[0]?.id ?? '');
   const [flyerIndex, setFlyerIndex] = useState(0);
 
   useEffect(() => {
@@ -21,7 +27,18 @@ export function EventModal({ open, initialEventId, onClose }: EventModalProps) {
     }
   }, [open, initialEventId]);
 
-  const event: SpecialEvent = EVENTS.find((e) => e.id === activeId) ?? EVENTS[0];
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [open, onClose]);
+
+  if (events.length === 0) return null;
+
+  const event: SpecialEvent = events.find((e) => e.id === activeId) ?? events[0];
   const flyers = event.flyers ?? [];
 
   const handleSelectEventTab = (id: string) => {
@@ -40,6 +57,9 @@ export function EventModal({ open, initialEventId, onClose }: EventModalProps) {
           onClick={onClose}
         >
           <motion.div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="event-modal-title"
             initial={{ y: 48, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
             exit={{ y: 48, opacity: 0 }}
@@ -47,17 +67,18 @@ export function EventModal({ open, initialEventId, onClose }: EventModalProps) {
             onClick={(e) => e.stopPropagation()}
             className="w-full sm:max-w-lg bg-[#0D1017] border-t sm:border border-white/12 rounded-t-3xl sm:rounded-3xl overflow-hidden max-h-[92vh] flex flex-col"
           >
-            {/* Tabs para cambiar entre los 3 eventos */}
+            {/* Tabs para cambiar entre eventos */}
             <div className="px-4 pt-4 pb-2.5 flex items-center justify-between gap-2 border-b border-white/8">
               <div className="flex gap-1.5 overflow-x-auto no-scrollbar">
-                {EVENTS.map((item) => {
+                {events.map((item) => {
                   const selected = item.id === event.id;
                   return (
                     <button
                       key={item.id}
                       type="button"
+                      aria-pressed={selected}
                       onClick={() => handleSelectEventTab(item.id)}
-                      className="shrink-0 px-3 py-1.5 rounded-full text-[11px] font-extrabold transition-colors cursor-pointer border"
+                      className="shrink-0 px-3 py-2 rounded-full text-[11px] font-extrabold transition-colors cursor-pointer border"
                       style={
                         selected
                           ? {
@@ -68,7 +89,7 @@ export function EventModal({ open, initialEventId, onClose }: EventModalProps) {
                           : {
                               backgroundColor: 'rgba(255,255,255,0.04)',
                               borderColor: 'rgba(255,255,255,0.08)',
-                              color: 'rgba(255,255,255,0.6)',
+                              color: 'rgba(255,255,255,0.65)',
                             }
                       }
                     >
@@ -82,14 +103,13 @@ export function EventModal({ open, initialEventId, onClose }: EventModalProps) {
                 type="button"
                 onClick={onClose}
                 aria-label="Cerrar eventos"
-                className="w-8 h-8 rounded-full bg-white/8 hover:bg-white/15 flex items-center justify-center text-white/80 shrink-0 cursor-pointer"
+                className="w-10 h-10 rounded-full bg-white/8 hover:bg-white/15 flex items-center justify-center text-white/85 shrink-0 cursor-pointer"
               >
-                <X className="w-4 h-4" />
+                <X className="w-5 h-5" />
               </button>
             </div>
 
             <div className="overflow-y-auto flex-1">
-              {/* Flyer oficial del evento (si tiene imágenes) */}
               {flyers.length > 0 ? (
                 <div className="relative bg-black/50 border-b border-white/8">
                   <div className="relative w-full max-h-[360px] flex items-center justify-center overflow-hidden p-3">
@@ -114,17 +134,17 @@ export function EventModal({ open, initialEventId, onClose }: EventModalProps) {
                             setFlyerIndex((prev) => (prev - 1 + flyers.length) % flyers.length)
                           }
                           aria-label="Flyer anterior"
-                          className="absolute left-3 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-black/65 hover:bg-black/85 border border-white/15 flex items-center justify-center text-white cursor-pointer"
+                          className="absolute left-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-black/65 hover:bg-black/85 border border-white/15 flex items-center justify-center text-white cursor-pointer"
                         >
-                          <ChevronLeft className="w-4 h-4" />
+                          <ChevronLeft className="w-5 h-5" />
                         </button>
                         <button
                           type="button"
                           onClick={() => setFlyerIndex((prev) => (prev + 1) % flyers.length)}
                           aria-label="Siguiente flyer"
-                          className="absolute right-3 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-black/65 hover:bg-black/85 border border-white/15 flex items-center justify-center text-white cursor-pointer"
+                          className="absolute right-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-black/65 hover:bg-black/85 border border-white/15 flex items-center justify-center text-white cursor-pointer"
                         >
-                          <ChevronRight className="w-4 h-4" />
+                          <ChevronRight className="w-5 h-5" />
                         </button>
                       </>
                     )}
@@ -138,9 +158,9 @@ export function EventModal({ open, initialEventId, onClose }: EventModalProps) {
                           type="button"
                           onClick={() => setFlyerIndex(i)}
                           aria-label={`Ver imagen ${i + 1}`}
-                          className="h-1.5 rounded-full transition-all cursor-pointer"
+                          className="h-2 rounded-full transition-all cursor-pointer"
                           style={{
-                            width: i === flyerIndex ? 22 : 6,
+                            width: i === flyerIndex ? 22 : 8,
                             backgroundColor:
                               i === flyerIndex ? event.accent : 'rgba(255,255,255,0.28)',
                           }}
@@ -166,7 +186,10 @@ export function EventModal({ open, initialEventId, onClose }: EventModalProps) {
                     <Flame className="w-3 h-3" />
                     {event.tag}
                   </span>
-                  <h2 className="mt-2 text-xl font-black text-white leading-tight">
+                  <h2
+                    id="event-modal-title"
+                    className="mt-2 text-xl font-black text-white leading-tight"
+                  >
                     {event.title}
                   </h2>
                   <p className="text-xs text-white/75 mt-1">{event.subtitle}</p>
@@ -186,7 +209,10 @@ export function EventModal({ open, initialEventId, onClose }: EventModalProps) {
                       <Flame className="w-3 h-3" />
                       {event.tag}
                     </span>
-                    <h2 className="mt-1.5 text-lg font-black text-white leading-tight">
+                    <h2
+                      id="event-modal-title"
+                      className="mt-1.5 text-lg font-black text-white leading-tight"
+                    >
                       {event.title}
                     </h2>
                     <p className="text-xs text-white/65 mt-0.5">{event.subtitle}</p>
