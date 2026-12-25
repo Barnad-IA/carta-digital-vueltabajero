@@ -1,48 +1,34 @@
 import { motion } from 'framer-motion';
-import { Minus, Plus } from 'lucide-react';
 import { formatCOP, type Product } from '../data/products';
 import type { Venue } from '../data/venues';
 
 interface ProductCardProps {
   product: Product;
   venue: Venue;
-  quantity: number;
-  onAdd: () => void;
-  onRemove: () => void;
 }
 
-export function ProductCard({
-  product,
-  venue,
-  quantity,
-  onAdd,
-  onRemove,
-}: ProductCardProps) {
+export function ProductCard({ product, venue }: ProductCardProps) {
   return (
     <motion.article
       layout
-      initial={{ opacity: 0, y: 12 }}
+      initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.25 }}
-      className="group rounded-2xl border overflow-hidden flex flex-col justify-between transition-colors"
-      style={{
-        backgroundColor: venue.theme.surface,
-        borderColor: quantity > 0 ? venue.theme.primary : 'rgba(255,255,255,0.08)',
-      }}
+      transition={{ duration: 0.22 }}
+      className="group rounded-2xl overflow-hidden flex flex-col justify-between bg-white/[0.03] border border-white/[0.06] hover:border-white/15 transition-colors"
     >
-      <div className="relative pt-4 pb-2 px-3 flex items-center justify-center h-36 sm:h-40 overflow-hidden bg-black/25">
+      <div className="relative pt-4 pb-2 px-3 flex items-center justify-center h-36 sm:h-40 overflow-hidden">
         <div
-          className="pointer-events-none absolute inset-x-6 bottom-2 h-16 rounded-full blur-2xl opacity-45 group-hover:opacity-75 transition-opacity"
+          className="pointer-events-none absolute inset-x-8 bottom-3 h-14 rounded-full blur-2xl opacity-35 group-hover:opacity-65 transition-opacity"
           style={{ backgroundColor: venue.theme.glow }}
         />
 
         {product.badge && (
           <span
-            className="absolute top-2.5 left-2.5 z-10 text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full backdrop-blur-md"
+            className="absolute top-2.5 left-2.5 z-10 text-[9px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full backdrop-blur-md"
             style={{
-              backgroundColor: `${venue.theme.primary}30`,
+              backgroundColor: `${venue.theme.primary}28`,
               color: venue.theme.secondary,
-              border: `1px solid ${venue.theme.primary}55`,
+              border: `1px solid ${venue.theme.primary}45`,
             }}
           >
             {product.badge}
@@ -54,65 +40,21 @@ export function ProductCard({
           alt={product.name}
           loading="lazy"
           decoding="async"
-          className="relative z-10 max-h-28 sm:max-h-32 w-auto object-contain drop-shadow-[0_10px_18px_rgba(0,0,0,0.65)] transition-transform duration-300 group-hover:scale-105"
+          className="relative z-10 max-h-28 sm:max-h-32 w-auto object-contain drop-shadow-[0_10px_16px_rgba(0,0,0,0.65)] transition-transform duration-300 group-hover:scale-105"
         />
       </div>
 
-      <div className="p-3 flex-1 flex flex-col justify-between gap-2.5">
-        <div>
-          <p className="text-[10px] font-semibold uppercase tracking-wider text-white/45">
-            {product.category}
-          </p>
-          <h3 className="text-[13px] sm:text-sm font-bold text-white leading-snug mt-0.5 line-clamp-2">
-            {product.name}
-          </h3>
-        </div>
+      <div className="px-3.5 pb-3.5 pt-1 flex-1 flex flex-col justify-between gap-2">
+        <h3 className="text-[13px] sm:text-sm font-bold text-white/95 leading-snug line-clamp-2">
+          {product.name}
+        </h3>
 
-        <div className="flex items-center justify-between gap-2 pt-1">
-          <span className="text-sm sm:text-base font-black text-white tabular-nums">
-            {formatCOP(product.price)}
-          </span>
-
-          {quantity === 0 ? (
-            <button
-              type="button"
-              onClick={onAdd}
-              aria-label={`Agregar ${product.name} a mi cuenta`}
-              className="w-8 h-8 rounded-full flex items-center justify-center border border-white/15 bg-white/8 hover:bg-white/15 text-white transition-transform active:scale-90 cursor-pointer"
-            >
-              <Plus className="w-4 h-4" />
-            </button>
-          ) : (
-            <div
-              className="flex items-center gap-1 rounded-full p-0.5 border"
-              style={{
-                backgroundColor: `${venue.theme.primary}22`,
-                borderColor: venue.theme.primary,
-              }}
-            >
-              <button
-                type="button"
-                onClick={onRemove}
-                aria-label={`Quitar uno de ${product.name}`}
-                className="w-6 h-6 rounded-full bg-black/40 flex items-center justify-center text-white cursor-pointer"
-              >
-                <Minus className="w-3.5 h-3.5" />
-              </button>
-              <span className="text-xs font-extrabold text-white min-w-[18px] text-center tabular-nums">
-                {quantity}
-              </span>
-              <button
-                type="button"
-                onClick={onAdd}
-                aria-label={`Sumar uno de ${product.name}`}
-                className="w-6 h-6 rounded-full flex items-center justify-center text-black cursor-pointer"
-                style={{ backgroundColor: venue.theme.secondary }}
-              >
-                <Plus className="w-3.5 h-3.5" />
-              </button>
-            </div>
-          )}
-        </div>
+        <p
+          className="text-base sm:text-lg font-black tabular-nums whitespace-nowrap"
+          style={{ color: venue.theme.secondary }}
+        >
+          {formatCOP(product.price)}
+        </p>
       </div>
     </motion.article>
   );

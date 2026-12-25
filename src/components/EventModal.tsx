@@ -1,17 +1,29 @@
+import { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Calendar, Check, MapPin, MessageCircle, X, Flame } from 'lucide-react';
-import type { SpecialEvent } from '../data/events';
+import { EVENTS, type SpecialEvent } from '../data/events';
 import { buildWhatsAppUrl, PHONES_DISPLAY } from '../data/venues';
 
 interface EventModalProps {
-  event: SpecialEvent | null;
+  open: boolean;
+  initialEventId?: string;
   onClose: () => void;
 }
 
-export function EventModal({ event, onClose }: EventModalProps) {
+export function EventModal({ open, initialEventId, onClose }: EventModalProps) {
+  const [activeId, setActiveId] = useState<string>(initialEventId ?? EVENTS[0].id);
+
+  useEffect(() => {
+    if (open && initialEventId) {
+      setActiveId(initialEventId);
+    }
+  }, [open, initialEventId]);
+
+  const event: SpecialEvent = EVENTS.find((e) => e.id === activeId) ?? EVENTS[0];
+
   return (
     <AnimatePresence>
-      {event && (
+      {open && (
         <motion.div
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
@@ -27,43 +39,71 @@ export function EventModal({ event, onClose }: EventModalProps) {
             onClick={(e) => e.stopPropagation()}
             className="w-full sm:max-w-lg bg-[#0D1017] border-t sm:border border-white/12 rounded-t-3xl sm:rounded-3xl overflow-hidden max-h-[90vh] flex flex-col"
           >
+            {/* Tabs para cambiar entre los 3 eventos */}
+            <div className="px-4 pt-4 pb-2 flex items-center justify-between gap-2 border-b border-white/8">
+              <div className="flex gap-1.5 overflow-x-auto no-scrollbar">
+                {EVENTS.map((item) => {
+                  const selected = item.id === event.id;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => setActiveId(item.id)}
+                      className="shrink-0 px-3 py-1.5 rounded-full text-[11px] font-extrabold transition-colors cursor-pointer border"
+                      style={
+                        selected
+                          ? {
+                              backgroundColor: `${item.accent}24`,
+                              borderColor: `${item.accent}70`,
+                              color: item.accent,
+                            }
+                          : {
+                              backgroundColor: 'rgba(255,255,255,0.04)',
+                              borderColor: 'rgba(255,255,255,0.08)',
+                              color: 'rgba(255,255,255,0.6)',
+                            }
+                      }
+                    >
+                      {item.tag.split('·')[0].trim()}
+                    </button>
+                  );
+                })}
+              </div>
+
+              <button
+                type="button"
+                onClick={onClose}
+                aria-label="Cerrar eventos"
+                className="w-8 h-8 rounded-full bg-white/8 hover:bg-white/15 flex items-center justify-center text-white/80 shrink-0 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
             <div
-              className="p-5 pb-4 relative overflow-hidden border-b border-white/10"
+              className="p-5 pb-4 border-b border-white/8"
               style={{
-                background: `linear-gradient(135deg, ${event.accent}28 0%, ${event.accentSecondary}18 55%, rgba(13,16,23,0.95) 100%)`,
+                background: `linear-gradient(135deg, ${event.accent}24 0%, ${event.accentSecondary}12 55%, rgba(13,16,23,0.96) 100%)`,
               }}
             >
-              <div className="flex items-start justify-between gap-3">
-                <div>
-                  <span
-                    className="inline-flex items-center gap-1.5 text-[10px] font-extrabold tracking-[0.14em] uppercase px-2.5 py-1 rounded-full"
-                    style={{
-                      backgroundColor: `${event.accent}28`,
-                      color: event.accent,
-                      border: `1px solid ${event.accent}55`,
-                    }}
-                  >
-                    <Flame className="w-3 h-3" />
-                    {event.tag}
-                  </span>
-                  <h2 className="mt-2.5 text-xl font-black text-white leading-tight">
-                    {event.title}
-                  </h2>
-                  <p className="text-xs text-white/75 mt-1">{event.subtitle}</p>
-                </div>
-                <button
-                  type="button"
-                  onClick={onClose}
-                  aria-label="Cerrar detalle del evento"
-                  className="w-9 h-9 rounded-full bg-black/40 hover:bg-black/65 flex items-center justify-center text-white/80 shrink-0 cursor-pointer"
-                >
-                  <X className="w-5 h-5" />
-                </button>
-              </div>
+              <span
+                className="inline-flex items-center gap-1.5 text-[10px] font-extrabold tracking-[0.14em] uppercase px-2.5 py-0.5 rounded-full"
+                style={{
+                  backgroundColor: `${event.accent}28`,
+                  color: event.accent,
+                }}
+              >
+                <Flame className="w-3 h-3" />
+                {event.tag}
+              </span>
+              <h2 className="mt-2 text-xl font-black text-white leading-tight">
+                {event.title}
+              </h2>
+              <p className="text-xs text-white/75 mt-1">{event.subtitle}</p>
             </div>
 
             <div className="p-5 space-y-4 overflow-y-auto">
-              <div className="grid grid-cols-1 gap-2.5 text-xs">
+              <div className="grid grid-cols-1 gap-2 text-xs">
                 <div className="flex items-center gap-2.5 text-white/85 bg-white/4 rounded-xl px-3.5 py-2.5 border border-white/8">
                   <Calendar className="w-4 h-4 shrink-0" style={{ color: event.accent }} />
                   <span className="font-semibold">{event.dateLabel}</span>
@@ -82,7 +122,10 @@ export function EventModal({ event, onClose }: EventModalProps) {
                 </p>
                 <ul className="space-y-2">
                   {event.highlights.map((item) => (
-                    <li key={item} className="flex items-start gap-2.5 text-xs text-white/85 leading-relaxed">
+                    <li
+                      key={item}
+                      className="flex items-start gap-2.5 text-xs text-white/85 leading-relaxed"
+                    >
                       <Check
                         className="w-4 h-4 shrink-0 mt-0.5"
                         style={{ color: event.accent }}
