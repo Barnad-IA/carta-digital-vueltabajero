@@ -358,61 +358,15 @@ export function App() {
                   </span>
                 </div>
 
-                {venue.id === 'vueltabajero-delicias' ? (
-                  <div className="space-y-3">
-                    {(() => {
-                      const featuredVerticalIds = new Set([
-                        'aguila-light-x4',
-                        'aguila-original-x4',
-                      ]);
-                      const verticalItems = items.filter((p) =>
-                        featuredVerticalIds.has(p.id)
-                      );
-                      const horizontalItems = items.filter(
-                        (p) => !featuredVerticalIds.has(p.id)
-                      );
-
-                      return (
-                        <>
-                          {verticalItems.length > 0 && (
-                            <div className="grid grid-cols-2 gap-3">
-                              {verticalItems.map((product) => (
-                                <ProductCard
-                                  key={product.id}
-                                  product={product}
-                                  venue={venue}
-                                  layoutMode="vertical"
-                                />
-                              ))}
-                            </div>
-                          )}
-                          {horizontalItems.length > 0 && (
-                            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                              {horizontalItems.map((product) => (
-                                <ProductCard
-                                  key={product.id}
-                                  product={product}
-                                  venue={venue}
-                                  layoutMode="horizontal"
-                                />
-                              ))}
-                            </div>
-                          )}
-                        </>
-                      );
-                    })()}
-                  </div>
-                ) : (
-                  <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
-                    {items.map((product) => (
-                      <ProductCard
-                        key={product.id}
-                        product={product}
-                        venue={venue}
-                      />
-                    ))}
-                  </div>
-                )}
+                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+                  {items.map((product) => (
+                    <ProductCard
+                      key={product.id}
+                      product={product}
+                      venue={venue}
+                    />
+                  ))}
+                </div>
               </section>
             ))}
           </div>
