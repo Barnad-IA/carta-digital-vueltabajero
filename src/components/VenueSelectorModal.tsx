@@ -68,11 +68,11 @@ export function VenueSelectorModal({
                   style={{ backgroundColor: venue.theme.glow }}
                 />
                 <div className="relative z-10 flex items-center gap-3.5">
-                  <div className="w-16 h-16 shrink-0 rounded-xl bg-black/45 border border-white/10 p-2 flex items-center justify-center">
+                  <div className="w-16 h-16 shrink-0 flex items-center justify-center">
                     <img
                       src={venue.logo}
                       alt={venue.name}
-                      className="max-h-full max-w-full object-contain"
+                      className="max-h-full max-w-full object-contain drop-shadow-[0_6px_14px_rgba(0,0,0,0.75)]"
                     />
                   </div>
                   <div className="min-w-0 flex-1">
@@ -162,11 +162,11 @@ export function VenueSelectorModal({
                       borderColor: isActive ? venue.theme.primary : 'rgba(255,255,255,0.08)',
                     }}
                   >
-                    <div className="w-14 h-14 shrink-0 rounded-xl bg-black/50 border border-white/10 p-2 flex items-center justify-center">
+                    <div className="w-14 h-14 shrink-0 flex items-center justify-center">
                       <img
                         src={venue.logo}
                         alt={venue.name}
-                        className="max-h-full max-w-full object-contain"
+                        className="max-h-full max-w-full object-contain drop-shadow-[0_6px_14px_rgba(0,0,0,0.75)]"
                       />
                     </div>
                     <div className="min-w-0 flex-1">

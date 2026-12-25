@@ -9,6 +9,7 @@ export interface SpecialEvent {
   isExpectation?: boolean;
   accent: string;
   accentSecondary: string;
+  flyers?: string[];
   summary: string;
   highlights: string[];
   notes?: string[];
@@ -27,6 +28,11 @@ export const EVENTS: SpecialEvent[] = [
     priceHighlight: 'Individual $150.000 · Mesa (10 pers.) $1.500.000',
     accent: '#E5B84B',
     accentSecondary: '#1FA34A',
+    flyers: [
+      '/assets/eventos/bovedas_01_portada.jpg',
+      '/assets/eventos/bovedas_02_precios.jpg',
+      '/assets/eventos/bovedas_03_comfenalco.jpg',
+    ],
     summary:
       'Despide el 2026 y recibe el 2027 en familia sobre las murallas de Cartagena con música en vivo, DJs, pantallas, animación y spot de fotos.',
     highlights: [
@@ -51,6 +57,7 @@ export const EVENTS: SpecialEvent[] = [
     priceHighlight: 'Cover en preventa: $20.000',
     accent: '#1FA34A',
     accentSecondary: '#FFD31A',
+    flyers: ['/assets/eventos/calle_2027_la_clave.jpg'],
     summary:
       'La tradición salsera más esperada de cada año para arrancar el 2027 como nos gusta: en la calle, con La Clave en Concierto.',
     highlights: [

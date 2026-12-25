@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Calendar, Check, MapPin, MessageCircle, X, Flame } from 'lucide-react';
+import { Calendar, Check, ChevronLeft, ChevronRight, MapPin, MessageCircle, X, Flame } from 'lucide-react';
 import { EVENTS, type SpecialEvent } from '../data/events';
 import { buildWhatsAppUrl, PHONES_DISPLAY } from '../data/venues';
 
@@ -12,14 +12,22 @@ interface EventModalProps {
 
 export function EventModal({ open, initialEventId, onClose }: EventModalProps) {
   const [activeId, setActiveId] = useState<string>(initialEventId ?? EVENTS[0].id);
+  const [flyerIndex, setFlyerIndex] = useState(0);
 
   useEffect(() => {
     if (open && initialEventId) {
       setActiveId(initialEventId);
+      setFlyerIndex(0);
     }
   }, [open, initialEventId]);
 
   const event: SpecialEvent = EVENTS.find((e) => e.id === activeId) ?? EVENTS[0];
+  const flyers = event.flyers ?? [];
+
+  const handleSelectEventTab = (id: string) => {
+    setActiveId(id);
+    setFlyerIndex(0);
+  };
 
   return (
     <AnimatePresence>
@@ -37,10 +45,10 @@ export function EventModal({ open, initialEventId, onClose }: EventModalProps) {
             exit={{ y: 48, opacity: 0 }}
             transition={{ type: 'spring', damping: 28, stiffness: 320 }}
             onClick={(e) => e.stopPropagation()}
-            className="w-full sm:max-w-lg bg-[#0D1017] border-t sm:border border-white/12 rounded-t-3xl sm:rounded-3xl overflow-hidden max-h-[90vh] flex flex-col"
+            className="w-full sm:max-w-lg bg-[#0D1017] border-t sm:border border-white/12 rounded-t-3xl sm:rounded-3xl overflow-hidden max-h-[92vh] flex flex-col"
           >
             {/* Tabs para cambiar entre los 3 eventos */}
-            <div className="px-4 pt-4 pb-2 flex items-center justify-between gap-2 border-b border-white/8">
+            <div className="px-4 pt-4 pb-2.5 flex items-center justify-between gap-2 border-b border-white/8">
               <div className="flex gap-1.5 overflow-x-auto no-scrollbar">
                 {EVENTS.map((item) => {
                   const selected = item.id === event.id;
@@ -48,7 +56,7 @@ export function EventModal({ open, initialEventId, onClose }: EventModalProps) {
                     <button
                       key={item.id}
                       type="button"
-                      onClick={() => setActiveId(item.id)}
+                      onClick={() => handleSelectEventTab(item.id)}
                       className="shrink-0 px-3 py-1.5 rounded-full text-[11px] font-extrabold transition-colors cursor-pointer border"
                       style={
                         selected
@@ -80,60 +88,143 @@ export function EventModal({ open, initialEventId, onClose }: EventModalProps) {
               </button>
             </div>
 
-            <div
-              className="p-5 pb-4 border-b border-white/8"
-              style={{
-                background: `linear-gradient(135deg, ${event.accent}24 0%, ${event.accentSecondary}12 55%, rgba(13,16,23,0.96) 100%)`,
-              }}
-            >
-              <span
-                className="inline-flex items-center gap-1.5 text-[10px] font-extrabold tracking-[0.14em] uppercase px-2.5 py-0.5 rounded-full"
-                style={{
-                  backgroundColor: `${event.accent}28`,
-                  color: event.accent,
-                }}
-              >
-                <Flame className="w-3 h-3" />
-                {event.tag}
-              </span>
-              <h2 className="mt-2 text-xl font-black text-white leading-tight">
-                {event.title}
-              </h2>
-              <p className="text-xs text-white/75 mt-1">{event.subtitle}</p>
-            </div>
-
-            <div className="p-5 space-y-4 overflow-y-auto">
-              <div className="grid grid-cols-1 gap-2 text-xs">
-                <div className="flex items-center gap-2.5 text-white/85 bg-white/4 rounded-xl px-3.5 py-2.5 border border-white/8">
-                  <Calendar className="w-4 h-4 shrink-0" style={{ color: event.accent }} />
-                  <span className="font-semibold">{event.dateLabel}</span>
-                </div>
-                <div className="flex items-center gap-2.5 text-white/85 bg-white/4 rounded-xl px-3.5 py-2.5 border border-white/8">
-                  <MapPin className="w-4 h-4 shrink-0" style={{ color: event.accent }} />
-                  <span>{event.location}</span>
-                </div>
-              </div>
-
-              <p className="text-sm text-white/80 leading-relaxed">{event.summary}</p>
-
-              <div className="rounded-2xl bg-white/4 border border-white/10 p-4">
-                <p className="text-[11px] font-extrabold uppercase tracking-wider text-white/55 mb-2.5">
-                  {event.isExpectation ? 'Qué puedes esperar' : 'Detalles y boletería'}
-                </p>
-                <ul className="space-y-2">
-                  {event.highlights.map((item) => (
-                    <li
-                      key={item}
-                      className="flex items-start gap-2.5 text-xs text-white/85 leading-relaxed"
-                    >
-                      <Check
-                        className="w-4 h-4 shrink-0 mt-0.5"
-                        style={{ color: event.accent }}
+            <div className="overflow-y-auto flex-1">
+              {/* Flyer oficial del evento (si tiene imágenes) */}
+              {flyers.length > 0 ? (
+                <div className="relative bg-black/50 border-b border-white/8">
+                  <div className="relative w-full max-h-[360px] flex items-center justify-center overflow-hidden p-3">
+                    <AnimatePresence mode="wait">
+                      <motion.img
+                        key={flyers[flyerIndex]}
+                        src={flyers[flyerIndex]}
+                        alt={event.title}
+                        initial={{ opacity: 0, scale: 0.98 }}
+                        animate={{ opacity: 1, scale: 1 }}
+                        exit={{ opacity: 0, scale: 0.98 }}
+                        transition={{ duration: 0.2 }}
+                        className="max-h-[336px] w-auto max-w-full object-contain rounded-2xl shadow-2xl"
                       />
-                      <span>{item}</span>
-                    </li>
-                  ))}
-                </ul>
+                    </AnimatePresence>
+
+                    {flyers.length > 1 && (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setFlyerIndex((prev) => (prev - 1 + flyers.length) % flyers.length)
+                          }
+                          aria-label="Flyer anterior"
+                          className="absolute left-3 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-black/65 hover:bg-black/85 border border-white/15 flex items-center justify-center text-white cursor-pointer"
+                        >
+                          <ChevronLeft className="w-4 h-4" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setFlyerIndex((prev) => (prev + 1) % flyers.length)}
+                          aria-label="Siguiente flyer"
+                          className="absolute right-3 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-black/65 hover:bg-black/85 border border-white/15 flex items-center justify-center text-white cursor-pointer"
+                        >
+                          <ChevronRight className="w-4 h-4" />
+                        </button>
+                      </>
+                    )}
+                  </div>
+
+                  {flyers.length > 1 && (
+                    <div className="flex items-center justify-center gap-1.5 pb-3">
+                      {flyers.map((src, i) => (
+                        <button
+                          key={src}
+                          type="button"
+                          onClick={() => setFlyerIndex(i)}
+                          aria-label={`Ver imagen ${i + 1}`}
+                          className="h-1.5 rounded-full transition-all cursor-pointer"
+                          style={{
+                            width: i === flyerIndex ? 22 : 6,
+                            backgroundColor:
+                              i === flyerIndex ? event.accent : 'rgba(255,255,255,0.28)',
+                          }}
+                        />
+                      ))}
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <div
+                  className="p-5 pb-4 border-b border-white/8"
+                  style={{
+                    background: `linear-gradient(135deg, ${event.accent}24 0%, ${event.accentSecondary}12 55%, rgba(13,16,23,0.96) 100%)`,
+                  }}
+                >
+                  <span
+                    className="inline-flex items-center gap-1.5 text-[10px] font-extrabold tracking-[0.14em] uppercase px-2.5 py-0.5 rounded-full"
+                    style={{
+                      backgroundColor: `${event.accent}28`,
+                      color: event.accent,
+                    }}
+                  >
+                    <Flame className="w-3 h-3" />
+                    {event.tag}
+                  </span>
+                  <h2 className="mt-2 text-xl font-black text-white leading-tight">
+                    {event.title}
+                  </h2>
+                  <p className="text-xs text-white/75 mt-1">{event.subtitle}</p>
+                </div>
+              )}
+
+              <div className="p-5 space-y-4">
+                {flyers.length > 0 && (
+                  <div>
+                    <span
+                      className="inline-flex items-center gap-1.5 text-[10px] font-extrabold tracking-[0.14em] uppercase px-2.5 py-0.5 rounded-full"
+                      style={{
+                        backgroundColor: `${event.accent}24`,
+                        color: event.accent,
+                      }}
+                    >
+                      <Flame className="w-3 h-3" />
+                      {event.tag}
+                    </span>
+                    <h2 className="mt-1.5 text-lg font-black text-white leading-tight">
+                      {event.title}
+                    </h2>
+                    <p className="text-xs text-white/65 mt-0.5">{event.subtitle}</p>
+                  </div>
+                )}
+
+                <div className="grid grid-cols-1 gap-2 text-xs">
+                  <div className="flex items-center gap-2.5 text-white/85 bg-white/4 rounded-xl px-3.5 py-2.5 border border-white/8">
+                    <Calendar className="w-4 h-4 shrink-0" style={{ color: event.accent }} />
+                    <span className="font-semibold">{event.dateLabel}</span>
+                  </div>
+                  <div className="flex items-center gap-2.5 text-white/85 bg-white/4 rounded-xl px-3.5 py-2.5 border border-white/8">
+                    <MapPin className="w-4 h-4 shrink-0" style={{ color: event.accent }} />
+                    <span>{event.location}</span>
+                  </div>
+                </div>
+
+                <p className="text-sm text-white/80 leading-relaxed">{event.summary}</p>
+
+                <div className="rounded-2xl bg-white/4 border border-white/10 p-4">
+                  <p className="text-[11px] font-extrabold uppercase tracking-wider text-white/55 mb-2.5">
+                    {event.isExpectation ? 'Qué puedes esperar' : 'Detalles y boletería'}
+                  </p>
+                  <ul className="space-y-2">
+                    {event.highlights.map((item) => (
+                      <li
+                        key={item}
+                        className="flex items-start gap-2.5 text-xs text-white/85 leading-relaxed"
+                      >
+                        <Check
+                          className="w-4 h-4 shrink-0 mt-0.5"
+                          style={{ color: event.accent }}
+                        />
+                        <span>{item}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
               </div>
             </div>
 
