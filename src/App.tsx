@@ -4,6 +4,7 @@ import {
   ChevronRight,
   Instagram,
   MessageCircle,
+  Plus,
   Search,
   X,
   Phone,
@@ -31,8 +32,13 @@ import { EventModal } from './components/EventModal';
 import { ProductCard } from './components/ProductCard';
 import { ProductModal } from './components/ProductModal';
 import { ChristmasSplash } from './components/ChristmasSplash';
+import {
+  CategoryPickerModal,
+  LIQUOR_CATEGORIES,
+  type CategoryFilter,
+} from './components/CategoryPickerModal';
 
-type ActiveModal = 'none' | 'venue' | 'event' | 'product';
+type ActiveModal = 'none' | 'venue' | 'event' | 'product' | 'category';
 
 function normalizeText(value: string): string {
   return value
@@ -62,7 +68,7 @@ export function App() {
   const [activeModal, setActiveModal] = useState<ActiveModal>('none');
   const [openedEventId, setOpenedEventId] = useState<string | undefined>(undefined);
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
-  const [activeCategory, setActiveCategory] = useState<ProductCategory | 'Todas'>('Todas');
+  const [activeCategory, setActiveCategory] = useState<CategoryFilter>('Todas');
   const [searchQuery, setSearchQuery] = useState('');
   const [showChristmasSplash, setShowChristmasSplash] = useState<boolean>(() =>
     shouldShowChristmasIntro(getVenueBySlug(window.location.pathname))
@@ -109,6 +115,19 @@ export function App() {
   const handleOpenVenueSelector = useCallback(() => {
     openModalWithHistory('venue');
   }, [openModalWithHistory]);
+
+  const handleOpenCategoryPicker = useCallback(() => {
+    openModalWithHistory('category');
+  }, [openModalWithHistory]);
+
+  const handleSelectCategoryFromModal = useCallback(
+    (nextFilter: CategoryFilter) => {
+      setActiveCategory(nextFilter);
+      closeModal();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    },
+    [closeModal]
+  );
 
   // Sincronizar botón atrás/adelante del navegador (B2)
   useEffect(() => {
@@ -167,7 +186,12 @@ export function App() {
 
   const filteredProducts = useMemo(() => {
     return PRODUCTS.filter((product) => {
-      const matchesCat = activeCategory === 'Todas' || product.category === activeCategory;
+      const matchesCat =
+        activeCategory === 'Todas'
+          ? true
+          : activeCategory === 'Licores'
+            ? LIQUOR_CATEGORIES.includes(product.category)
+            : product.category === activeCategory;
       if (!matchesCat) return false;
       if (!normalizedQuery) return true;
       const haystack = normalizeText(
@@ -313,9 +337,9 @@ export function App() {
             )}
           </div>
 
-          {/* Filtros de categorías con contraste WCAG >= 4.5:1 y área táctil cómoda */}
-          <div className="flex gap-2 overflow-x-auto no-scrollbar">
-            {(['Todas', ...CATEGORIES] as const).map((cat) => {
+          {/* Filtros simplificados: Todas, Cervezas, Licores + botón "+" para ver todas las categorías */}
+          <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
+            {(['Todas', 'Cervezas', 'Licores'] as const).map((cat) => {
               const isSelected = activeCategory === cat;
               return (
                 <button
@@ -323,7 +347,7 @@ export function App() {
                   type="button"
                   aria-pressed={isSelected}
                   onClick={() => setActiveCategory(cat)}
-                  className="shrink-0 px-3.5 py-2 rounded-full text-xs font-extrabold transition-all cursor-pointer border min-h-[38px]"
+                  className="shrink-0 px-4 py-2 rounded-full text-xs font-extrabold transition-all cursor-pointer border min-h-[38px]"
                   style={
                     isSelected
                       ? {
@@ -342,6 +366,33 @@ export function App() {
                 </button>
               );
             })}
+
+            {activeCategory !== 'Todas' &&
+              activeCategory !== 'Cervezas' &&
+              activeCategory !== 'Licores' && (
+                <button
+                  type="button"
+                  aria-pressed={true}
+                  onClick={handleOpenCategoryPicker}
+                  className="shrink-0 px-3.5 py-2 rounded-full text-xs font-extrabold transition-all cursor-pointer border min-h-[38px]"
+                  style={{
+                    backgroundColor: venue.theme.activePillBg,
+                    borderColor: venue.theme.activePillBg,
+                    color: venue.theme.activePillText,
+                  }}
+                >
+                  {activeCategory}
+                </button>
+              )}
+
+            <button
+              type="button"
+              onClick={handleOpenCategoryPicker}
+              aria-label="Más categorías: ¿Qué quieres tomar?"
+              className="shrink-0 w-10 h-[38px] rounded-full flex items-center justify-center border border-white/15 bg-white/[0.06] hover:bg-white/14 text-white transition-colors cursor-pointer"
+            >
+              <Plus className="w-4 h-4" />
+            </button>
           </div>
         </div>
       </div>
@@ -543,6 +594,14 @@ export function App() {
         product={activeModal === 'product' ? selectedProduct : null}
         venue={venue}
         onSelectProduct={setSelectedProduct}
+        onClose={closeModal}
+      />
+
+      <CategoryPickerModal
+        open={activeModal === 'category'}
+        activeFilter={activeCategory}
+        venue={venue}
+        onSelect={handleSelectCategoryFromModal}
         onClose={closeModal}
       />
     </div>
