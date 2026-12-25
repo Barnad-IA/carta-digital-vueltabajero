@@ -8,6 +8,8 @@ interface ProductCardProps {
 }
 
 export function ProductCard({ product, venue }: ProductCardProps) {
+  const imageSrc = product.venueImages?.[venue.id] ?? product.image;
+
   return (
     <motion.article
       layout
@@ -36,7 +38,7 @@ export function ProductCard({ product, venue }: ProductCardProps) {
         )}
 
         <img
-          src={product.image}
+          src={imageSrc}
           alt={product.name}
           loading="lazy"
           decoding="async"

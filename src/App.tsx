@@ -159,11 +159,11 @@ export function App() {
             onClick={() => setVenueModalOpen(true)}
             className="flex items-center gap-3 min-w-0 text-left cursor-pointer group"
           >
-            <div className="w-12 h-12 sm:w-14 sm:h-14 shrink-0 rounded-xl bg-black/50 border border-white/10 p-1.5 flex items-center justify-center">
+            <div className="w-14 h-14 sm:w-16 sm:h-16 shrink-0 flex items-center justify-center">
               <img
                 src={venue.logo}
                 alt={`${venue.name} ${venue.subtitle}`}
-                className="max-h-full max-w-full object-contain"
+                className="max-h-full max-w-full object-contain drop-shadow-[0_6px_14px_rgba(0,0,0,0.75)]"
               />
             </div>
 

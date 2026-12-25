@@ -1,3 +1,5 @@
+import type { VenueId } from './venues';
+
 export type ProductCategory =
   | 'Cervezas'
   | 'Aguardiente'
@@ -13,6 +15,7 @@ export interface Product {
   category: ProductCategory;
   price: number;
   image: string;
+  venueImages?: Partial<Record<VenueId, string>>;
   badge?: string;
 }
 
@@ -34,6 +37,10 @@ export const PRODUCTS: Product[] = [
     category: 'Cervezas',
     price: 30000,
     image: '/assets/productos/02_aguila_light.png',
+    venueImages: {
+      'patiecito-retro': '/assets/productos/cubetazo_light_patiecito.png',
+      'mi-hermano-y-yo': '/assets/productos/cubetazo_light_mihermano.png',
+    },
     badge: 'Combo x4',
   },
   {
@@ -42,6 +49,10 @@ export const PRODUCTS: Product[] = [
     category: 'Cervezas',
     price: 30000,
     image: '/assets/productos/03_aguila_original.png',
+    venueImages: {
+      'patiecito-retro': '/assets/productos/cubetazo_original_patiecito.png',
+      'mi-hermano-y-yo': '/assets/productos/cubetazo_original_mihermano.png',
+    },
     badge: 'Combo x4',
   },
   {
