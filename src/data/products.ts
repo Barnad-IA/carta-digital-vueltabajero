@@ -361,6 +361,10 @@ export const PRODUCTS: Product[] = [
     category: 'Bebidas y Otros',
     price: 15000,
     image: '/assets/productos/41_crispeta.png',
+    venueImages: {
+      'patiecito-retro': '/assets/productos/crispeta_patiecito.png',
+      'mi-hermano-y-yo': '/assets/productos/crispeta_mihermano.png',
+    },
   },
 ];
 
